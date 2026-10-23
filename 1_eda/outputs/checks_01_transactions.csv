@@ -1,0 +1,48 @@
+Notebook,Table,Check,Criterion,Count,Base,Percent
+01_transactions,transactions,Null Merchant State,'Merchant State' is empty,2720821,24386900,11.156895710401896
+01_transactions,transactions,Null Zip,'Zip' is empty,2878135,24386900,11.801971550299546
+01_transactions,transactions,Null Errors?,'Errors?' is empty,23998469,24386900,98.40721452911194
+01_transactions,transactions,Whitespace Time,leading/trailing/only whitespace,0,24386900,0.0
+01_transactions,transactions,Whitespace Amount,leading/trailing/only whitespace,0,24386900,0.0
+01_transactions,transactions,Whitespace Use Chip,leading/trailing/only whitespace,0,24386900,0.0
+01_transactions,transactions,Whitespace Merchant City,leading/trailing/only whitespace,0,24386900,0.0
+01_transactions,transactions,Whitespace Merchant State,leading/trailing/only whitespace,0,24386900,0.0
+01_transactions,transactions,Whitespace Errors?,leading/trailing/only whitespace,0,24386900,0.0
+01_transactions,transactions,Whitespace Is Fraud?,leading/trailing/only whitespace,0,24386900,0.0
+01_transactions,transactions,Exact duplicate rows (excess),all 15 columns equal to an earlier row,66,24386900,0.000270637104347006
+01_transactions,transactions,Rows in duplicate groups,all 15 columns equal to at least one other row,132,24386900,0.000541274208694012
+01_transactions,transactions,"Same row, different Is Fraud? value",all columns but Is Fraud? equal; labels differ,0,24386900,0.0
+01_transactions,transactions,Amount format,does not match ^\$-?\d+\.\d{2}$,0,24386900,0.0
+01_transactions,transactions,Amount < 0,parsed Amount below 0,1244683,24386900,5.103900044696128
+01_transactions,transactions,Amount = 0,"parsed Amount equal to 0 (includes ""$-0.00"")",20213,24386900,0.08288466348736412
+01_transactions,transactions,"Amount written ""$-0.00""","raw value is exactly ""$-0.00""",6,24386900,2.4603373122455087e-05
+01_transactions,transactions,Time format,not HH:MM with HH 00–23 and MM 00–59,0,24386900,0.0
+01_transactions,transactions,Not a calendar date,Year/Month/Day do not form a real date,0,24386900,0.0
+01_transactions,transactions,"Is Fraud? outside {Yes, No}",value not 'Yes' or 'No',0,24386900,0.0
+01_transactions,transactions,MCC outside 1000–9999,MCC not a 4-digit integer,0,24386900,0.0
+01_transactions,transactions,Zip not a whole number,non-null Zip with a fractional part,0,24386900,0.0
+01_transactions,transactions,Zip outside 1–99999,non-null Zip below 1 or above 99999,0,24386900,0.0
+01_transactions,transactions,Merchant State not a US code,non-null value outside 50 states + DC,157326,24386900,0.6451250466438949
+01_transactions,transactions,Chip Transaction at Merchant City ONLINE,Use Chip = Chip Transaction and Merchant City = ONLINE,7601,24386900,0.03116837318396352
+01_transactions,transactions,Online Transaction at non-ONLINE city,Use Chip = Online Transaction and Merchant City ≠ ONLINE,0,24386900,0.0
+01_transactions,transactions,Card id decreases vs previous row,"file not ordered by (User, Card)",0,24386900,0.0
+01_transactions,transactions,Earlier than previous row of same card,"same (User, Card) as previous row, earlier timestamp",0,24386900,0.0
+01_transactions,transactions,"Same card & minute, different merchants","(User, Card, minute) group with ≥ 2 distinct merchants",37980,24386900,0.1557393518651407
+01_transactions,transactions,"Same card & minute, different cities","(User, Card, minute) group with ≥ 2 distinct cities",22117,24386900,0.09069213389155653
+01_transactions,transactions,"Same card & minute, different states","(User, Card, minute) group with ≥ 2 distinct states",2179,24386900,0.008935125005638273
+01_transactions,transactions,"Same user & minute, different merchants","(User, minute) group with ≥ 2 distinct merchants",64744,24386900,0.26548679824003873
+01_transactions,transactions,"Same user & minute, different cities","(User, minute) group with ≥ 2 distinct cities",37462,24386900,0.1536152606522354
+01_transactions,transactions,"Same user & minute, different states","(User, minute) group with ≥ 2 distinct states",3419,24386900,0.014019822117612324
+01_transactions,transactions,State change within 10 min (same card),"consecutive in-person rows of a card, different Merchant State, ≤ 10 min apart",20282,19680304,0.1030573511466083
+01_transactions,transactions,State change within 60 min (same card),"consecutive in-person rows of a card, different Merchant State, ≤ 60 min apart",90970,19680304,0.46223879468528534
+01_transactions,transactions,"Same card/merchant/amount/minute, other field differs","repeats (User, Card, Merchant Name, Amount, minute) of an earlier row; not an exact duplicate",154,24386900,0.0006314865768096806
+01_transactions,transactions,Same card/merchant/amount within 1–5 min,"follows a row with same (User, Card, Merchant Name, Amount) by 1–5 minutes",19406,24386900,0.0795755098023939
+01_transactions,transactions,Refund without earlier matching purchase,Amount < 0 and no purchase of the same card/merchant/|amount| at or before it,166236,1244683,13.355689761971522
+01_transactions,transactions,Merchant with ≥ 2 MCC values,one Merchant Name seen with ≥ 2 distinct MCC,654,100343,0.6517644479435536
+01_transactions,transactions,Merchant with ≥ 2 Merchant City values,one Merchant Name seen with ≥ 2 distinct Merchant City,23504,100343,23.423656856980557
+01_transactions,transactions,Merchant with ≥ 2 Merchant State values,one Merchant Name seen with ≥ 2 distinct Merchant State,22988,100343,22.90942068704344
+01_transactions,transactions,Merchant both ONLINE and physical,Merchant Name seen with City = ONLINE and another city,113,100343,0.1126137348893296
+01_transactions,transactions,Rows after last Is Fraud? = Yes date,date > 2019-10-27,643640,24386900,2.639285846089499
+01_transactions,transactions,Amount outside Tukey fences k=1.5,< -74.59 or > 148.85,1894065,24386900,7.766731318863816
+01_transactions,transactions,Amount outside Tukey fences k=3.0,< -158.38 or > 232.64,564830,24386900,2.316120540126051
+01_transactions,transactions,Amount modified z-score > 3.5,"log10 positive Amount; outside $0.39 – $2,799.87",105230,23122004,0.4551076109146941

@@ -7,3 +7,12 @@ node_modules/
 data/raw/
 mlruns/
 .DS_Store
+
+# All data stays out of git: raw CSVs (2.2 GB), cleaned/, samples/. Rebuild via 2_cleaning/ and tools/.
+data/
+
+# Office lock files (e.g. while an .xlsx is open in Excel)
+~$*
+
+# Archived dashboard artifacts are data (incl. a transaction sample), not code
+archive/dashboard_pipeline/artifacts/

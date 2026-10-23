@@ -1,0 +1,66 @@
+# Credit-card fraud detection
+
+Building a model to classify fraudulent card transactions using the IBM synthetic credit-card dataset: 24.4M
+transactions, 2,000 customers, 6,146 cards, 1991–2020. The project is organised as numbered stages, and within
+each stage one dataset at a time, transactions first. Every decision that changes the data is recorded in
+[DECISIONS.md](DECISIONS.md).
+
+## Workflow
+
+```mermaid
+flowchart LR
+    raw[("data/<br/>raw CSVs<br/>(read-only)")] --> eda["1_eda<br/>00 overview<br/>01–04 per dataset"]
+    eda -->|checklists| rep["reports/<br/>data-quality PDFs"]
+    eda -->|findings| dec["DECISIONS.md"]
+    dec --> clean["2_cleaning<br/>10–13 per dataset<br/>14 link & finalise"]
+    raw --> clean
+    clean --> cleaned[("data/cleaned/<br/>cleaned tables<br/>+ cleaning log")]
+    cleaned --> feat["3_features<br/>(next)"] --> model["4_modelling<br/>(later)"]
+```
+
+| Stage | Folder | What happens | Status |
+|---|---|---|---|
+| 1. Explore | `1_eda/` | Objective checks per dataset (criteria + exact counts), no judgements or changes. `00_overview` covers the schema, the ERD and cross-table checks, and compiles all checklists. | done |
+| 2. Decide | `DECISIONS.md`, `reports/` | Plain-language issue reports per dataset; each cleaning decision logged with its evidence and reasoning | ongoing |
+| 3. Clean | `2_cleaning/` | One notebook per dataset applies the decided steps; `14_link_and_finalise` carries removals across linked tables and writes `data/cleaned/` | transactions in progress |
+| 4. Features | `3_features/` | Per-card behaviour features (velocity, novelty, amount vs usual, location) | next |
+| 5. Model | `4_modelling/` | Time-based split, imbalance-aware training and evaluation | later |
+
+## Repository layout
+
+```
+├── README.md            this file
+├── DECISIONS.md         decision log (evidence → decision → why → where implemented)
+├── requirements.txt
+├── fraudlib/            shared code: eda.py (paths, theme, loaders, checks), cleaning.py (log, I/O, link keys)
+├── 1_eda/               00_overview … 04_user0_file  (+ outputs/ checklists)
+├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise
+├── 3_features/          (next stage)
+├── 4_modelling/         (later stage)
+├── reports/             data-quality PDFs + build_reports.py
+├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
+├── archive/             superseded work kept for reference (dashboard pipeline, single EDA notebook)
+└── data/                raw CSVs, cleaned/, samples/  (not tracked in git)
+```
+
+## How to run
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+1. **EDA:** run `1_eda/01`–`04` (any order), then `1_eda/00_overview`, which compiles their checklists.
+   `01_transactions` takes about 2.5 min and needs about 4.5 GB of RAM; the others take seconds to about 1 min.
+2. **Reports:** run `python reports/build_reports.py` (uses the EDA checklists).
+3. **Cleaning:** run `2_cleaning/10`–`13` (any order), then `14_link_and_finalise`. Outputs and
+   `cleaning_log.csv` go to `data/cleaned/`.
+4. **Excel view (optional):** `python tools/make_excel_extract.py` writes `data/samples/transactions_explore.xlsx`.
+
+All notebooks are saved with their outputs, so results can be read without re-running.
+
+## Key facts so far
+
+- **Fraud is rare:** 0.12% of transactions (29,757).
+- **Fraud labels stop on 27 Oct 2019:** those later rows are held out as unlabelled (decision T3).
+- **Every null is structural:** they mark online or foreign merchants, or "no error".
+- **The User0 file** is an exact copy of User 0's rows in the main file.

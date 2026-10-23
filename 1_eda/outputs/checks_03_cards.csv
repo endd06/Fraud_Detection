@@ -1,0 +1,23 @@
+Notebook,Table,Check,Criterion,Count,Base,Percent
+03_cards,cards,Whitespace Card Brand,leading/trailing/only whitespace,0,6146,0.0
+03_cards,cards,Whitespace Card Type,leading/trailing/only whitespace,0,6146,0.0
+03_cards,cards,Whitespace Expires,leading/trailing/only whitespace,0,6146,0.0
+03_cards,cards,Whitespace Has Chip,leading/trailing/only whitespace,0,6146,0.0
+03_cards,cards,Whitespace Credit Limit,leading/trailing/only whitespace,0,6146,0.0
+03_cards,cards,Whitespace Acct Open Date,leading/trailing/only whitespace,0,6146,0.0
+03_cards,cards,Whitespace Card on Dark Web,leading/trailing/only whitespace,0,6146,0.0
+03_cards,cards,Exact duplicate rows (excess),all columns equal to an earlier row,0,6146,0.0
+03_cards,cards,"Duplicate (User, CARD INDEX)",key equal to an earlier row,0,6146,0.0
+03_cards,cards,Duplicate Card Number,Card Number equal to an earlier row,0,6146,0.0
+03_cards,cards,Credit Limit format,does not match ^\$\d+$,0,6146,0.0
+03_cards,cards,Credit Limit = 0,parsed value equal to 0,31,6146,0.5043931012040351
+03_cards,cards,Expires format,does not match ^\d{2}/\d{4}$ with month 01–12,0,6146,0.0
+03_cards,cards,Acct Open Date format,does not match ^\d{2}/\d{4}$ with month 01–12,0,6146,0.0
+03_cards,cards,Acct Open Date after Expires,open month later than expiry month,0,6146,0.0
+03_cards,cards,PIN changed before account opened,Year PIN last Changed < year of Acct Open Date,0,6146,0.0
+03_cards,cards,"Has Chip outside ['NO', 'YES']",value not in the listed set,0,6146,0.0
+03_cards,cards,"Card on Dark Web outside ['No', 'Yes']",value not in the listed set,0,6146,0.0
+03_cards,cards,Card Number fails Luhn checksum,ISO/IEC 7812 Luhn check fails,5547,6146,90.25382362512202
+03_cards,cards,CVV with fewer than 3 digits,integer CVV below 100 (stored without leading zeros),617,6146,10.039049788480312
+03_cards,cards,Credit Limit outside Tukey fences k=1.5,"< -11,127.88 or > 37,327.12",235,6146,3.823625122030589
+03_cards,cards,Credit Limit outside Tukey fences k=3.0,"< -29,298.50 or > 55,497.75",64,6146,1.0413276928083306

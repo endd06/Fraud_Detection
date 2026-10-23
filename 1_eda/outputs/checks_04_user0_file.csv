@@ -1,0 +1,13 @@
+Notebook,Table,Check,Criterion,Count,Base,Percent
+04_user0_file,user0 file,Null Merchant State,'Merchant State' is empty,1317,19963,6.597204828933527
+04_user0_file,user0 file,Null Zip,'Zip' is empty,1647,19963,8.25026298652507
+04_user0_file,user0 file,Null Errors?,'Errors?' is empty,19389,19963,97.12468065921955
+04_user0_file,user0 file,Whitespace Time,leading/trailing/only whitespace,0,19963,0.0
+04_user0_file,user0 file,Whitespace Amount,leading/trailing/only whitespace,0,19963,0.0
+04_user0_file,user0 file,Whitespace Use Chip,leading/trailing/only whitespace,0,19963,0.0
+04_user0_file,user0 file,Whitespace Merchant City,leading/trailing/only whitespace,0,19963,0.0
+04_user0_file,user0 file,Whitespace Merchant State,leading/trailing/only whitespace,0,19963,0.0
+04_user0_file,user0 file,Whitespace Errors?,leading/trailing/only whitespace,0,19963,0.0
+04_user0_file,user0 file,Whitespace Is Fraud?,leading/trailing/only whitespace,0,19963,0.0
+04_user0_file,user0 file,Exact duplicate rows (excess),all 15 columns equal to an earlier row,0,19963,0.0
+04_user0_file,user0 file,Rows also present in main file,row-by-row equal to main file rows for User 0,19963,19963,100.0

@@ -1,0 +1,33 @@
+Notebook,Table,Check,Criterion,Count,Base,Percent
+02_users,users,Null Apartment,'Apartment' is empty,1472,2000,73.6
+02_users,users,Whitespace Person,leading/trailing/only whitespace,0,2000,0.0
+02_users,users,Whitespace Gender,leading/trailing/only whitespace,0,2000,0.0
+02_users,users,Whitespace Address,leading/trailing/only whitespace,0,2000,0.0
+02_users,users,Whitespace City,leading/trailing/only whitespace,0,2000,0.0
+02_users,users,Whitespace State,leading/trailing/only whitespace,0,2000,0.0
+02_users,users,Whitespace Per Capita Income - Zipcode,leading/trailing/only whitespace,0,2000,0.0
+02_users,users,Whitespace Yearly Income - Person,leading/trailing/only whitespace,0,2000,0.0
+02_users,users,Whitespace Total Debt,leading/trailing/only whitespace,0,2000,0.0
+02_users,users,Exact duplicate rows (excess),all columns equal to an earlier row,0,2000,0.0
+02_users,users,Duplicate Person name,Person equal to an earlier row,7,2000,0.35
+02_users,users,"Duplicate (Person, Address)",pair equal to an earlier row,0,2000,0.0
+02_users,users,Per Capita Income - Zipcode format,does not match ^\$\d+$,0,2000,0.0
+02_users,users,Yearly Income - Person format,does not match ^\$\d+$,0,2000,0.0
+02_users,users,Total Debt format,does not match ^\$\d+$,0,2000,0.0
+02_users,users,FICO Score outside 300–850,value below 300 or above 850,0,2000,0.0
+02_users,users,Birth Month outside 1–12,value not in 1–12,0,2000,0.0
+02_users,users,Yearly Income ≤ 0,parsed value ≤ 0,0,2000,0.0
+02_users,users,Per Capita Income = 0,parsed value equal to 0,15,2000,0.75
+02_users,users,Total Debt = 0,parsed value equal to 0,102,2000,5.1
+02_users,users,Retirement Age < Current Age,Retirement Age below Current Age,277,2000,13.85
+02_users,users,"Gender outside {Female, Male}",value not 'Female' or 'Male',0,2000,0.0
+02_users,users,Yearly Income - Person outside Tukey fences k=1.5,"< 2,998.50 or > 82,518.50",118,2000,5.9
+02_users,users,Yearly Income - Person outside Tukey fences k=3.0,"< -26,821.50 or > 112,338.50",28,2000,1.4
+02_users,users,Per Capita Income - Zipcode outside Tukey fences k=1.5,"< 2,632.25 or > 40,478.25",123,2000,6.15
+02_users,users,Per Capita Income - Zipcode outside Tukey fences k=3.0,"< -11,560.00 or > 54,670.50",29,2000,1.45
+02_users,users,Total Debt outside Tukey fences k=1.5,"< -73,638.88 or > 186,696.12",51,2000,2.55
+02_users,users,Total Debt outside Tukey fences k=3.0,"< -171,264.50 or > 284,321.75",8,2000,0.4
+02_users,users,FICO Score outside Tukey fences k=1.5,< 573.00 or > 861.00,67,2000,3.35
+02_users,users,FICO Score outside Tukey fences k=3.0,< 465.00 or > 969.00,0,2000,0.0
+02_users,users,Current Age outside Tukey fences k=1.5,< -12.00 or > 100.00,1,2000,0.05
+02_users,users,Current Age outside Tukey fences k=3.0,< -54.00 or > 142.00,0,2000,0.0
