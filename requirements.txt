@@ -8,6 +8,8 @@ ipykernel>=6
 reportlab>=4
 plotly>=5.22,<6      # interactive maps in 1_eda/01_transactions
 pycountry>=24       # country name -> ISO code for the world map
+pgeocode>=0.5       # US ZIP -> coordinates (GeoNames) for map hotspots
+geonamescache>=2    # foreign city -> coordinates (GeoNames) for map hotspots
 # not used by the current notebooks: archived dashboard pipeline (archive/) and later modelling
 statsmodels>=0.14.2
 scikit-learn>=1.4
