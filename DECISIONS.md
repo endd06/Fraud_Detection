@@ -1,0 +1,47 @@
+# Decision log
+
+Each decision that shapes the data is recorded here: the evidence that prompted it, why, the alternatives
+considered, and where it is implemented. Cleaning notebooks reference these IDs at each step.
+
+**IDs:** `P` = project-wide · `T` = transactions · `U` = users · `C` = cards · `Z` = user0 file.
+New decisions are appended; a decision that is later replaced is marked *superseded*, not deleted.
+
+## Project-wide
+
+| ID | Date | Decision | Why | Alternatives considered | Implemented in |
+|---|---|---|---|---|---|
+| P1 | 2026-10-15 | Raw files in `data/` are read-only; every derived file is reproducible from code | Results can always be traced back to and rebuilt from the source | Editing files in place (not reversible) | all notebooks / `fraudlib` |
+| P2 | 2026-10-18 | The EDA stays objective: explicit criteria and exact counts, no judgements, no cleaning | Keeps findings separate from decisions; all decisions are made explicitly, here | An EDA with built-in recommendations (mixes facts and opinions) | `1_eda/` |
+| P3 | 2026-10-19 | Work is organised per dataset, transactions first (EDA and cleaning) | Systematic, one table at a time; easier to follow and review | One notebook mixing all tables by topic | `1_eda/01–04`, `2_cleaning/10–13` |
+| P4 | 2026-10-23 | Removals cascade down the links in one final step: user → their cards → their transactions; card → its transactions. Never upwards | Keeps linked datasets consistent whatever order the per-dataset notebooks run in | Removing linked rows inside each notebook (order-dependent, easy to miss a table) | `2_cleaning/14_link_and_finalise` |
+
+## Transactions
+
+| ID | Date | EDA evidence | Decision | Why | Alternatives considered | Implemented in |
+|---|---|---|---|---|---|---|
+| T1 | 2026-10-23 | No unique row key: 66 exact duplicate rows; no column set is unique (`1_eda/00_overview` §2.1) | Add `tx_id` = original row number | Every row stays traceable to the source file, through any later step | Key on a column combination (not unique) | `10_clean_transactions` step 1 |
+| T2 | 2026-10-23 | `Is Fraud?` has 0 empty values; all rows are Yes/No (`1_eda/01_transactions` §5) | Check for and separate rows with an empty `Is Fraud?` (finds 0 rows) | Requested; kept as an explicit, logged check | – | `10_clean_transactions` step 2 |
+| T3 | 2026-10-23 | No fraud label after 27 Oct 2019 although Jul–Oct 2019 each have 140+ (643,640 rows; `1_eda/01_transactions` §7) | Move rows dated after the last fraud label into an **unlabelled hold-out**, kept out of training *and* testing | These rows are likely unlabelled, not legitimate. As a test set they would score every correctly caught fraud as a false positive, so metrics would be wrong by an unknown amount | (a) use them as the test set: rejected for that reason; (b) keep them in training: teaches "recent = safe" | `10_clean_transactions` step 3 |
+| T4 | 2026-10-23 | An empty ZIP covers online **and** 157,314 foreign in-person rows; `Merchant City = ONLINE` matches the empty-state rows exactly (`1_eda/01_transactions` §3.2) | Add `channel` ∈ {online, in_person_us, in_person_foreign} from the merchant fields (military codes AA/AE/AP count as US), plus three one-hot 0/1 columns | The empty-ZIP rule would mislabel foreign rows as online; foreign in-person is the riskiest group (4.2% fraud vs 0.02% US in-person) | (a) "ZIP empty ⇒ online": inaccurate; (b) from `Use Chip`: 7,601 'Chip' rows at ONLINE merchants; (c) binary flag only: hides the foreign group | `10_clean_transactions` step 4 |
+
+## Users
+
+| ID | Date | EDA evidence | Decision | Why | Alternatives considered | Implemented in |
+|---|---|---|---|---|---|---|
+| U1 | 2026-10-23 | No id column; links use row position, supported by every user's card count matching the cards file (`1_eda/00_overview` §2.3) | Add `user_id` = original row position | Removing or re-ordering user rows would otherwise re-assign cards and transactions to the wrong user | Keep relying on row position (breaks after any removal) | `11_clean_users` step 1 |
+
+## Cards
+
+*No decisions yet.*
+
+## User0 file
+
+*No decisions yet.* Relevant evidence: all 19,963 rows are identical to the main file's rows for User 0
+(`1_eda/04_user0_file` §6).
+
+## Open / proposed (not yet decided)
+
+| Topic | Proposal | Notes |
+|---|---|---|
+| Test set | Time-based split inside the labelled period (e.g. its last 6–12 months) | Random splits overstate performance on bursty fraud |
+| User0 file | Exclude from modelling | Exact duplicate of User 0 in the main file |
