@@ -22,7 +22,7 @@ flowchart LR
 |---|---|---|---|
 | 1. Explore | `1_eda/` | Objective checks per dataset (criteria + exact counts), no judgements or changes. `00_overview` covers the schema, the ERD and cross-table checks, and compiles all checklists. | done |
 | 2. Decide | `DECISIONS.md`, `reports/` | Plain-language issue reports per dataset; each cleaning decision logged with its evidence and reasoning | ongoing |
-| 3. Clean | `2_cleaning/` | One notebook per dataset applies the decided steps; `14_link_and_finalise` carries removals across linked tables and writes `data/cleaned/` | transactions (T1–T11), users (U1–U5), cards (C1–C4) done, no rows removed; user0 file + train/test split next |
+| 3. Clean | `2_cleaning/` | One notebook per dataset applies the decided steps; `14_link_and_finalise` carries removals across linked tables and writes `data/cleaned/`; `15_train_test_split` adds the time-based `split` column | done: transactions T1–T11, users U1–U5, cards C1–C4, user0 file excluded (Z1), split (P5) |
 | 4. Features | `3_features/` | Per-card behaviour features (velocity, novelty, amount vs usual, location) | next |
 | 5. Model | `4_modelling/` | Time-based split, imbalance-aware training and evaluation | later |
 
@@ -34,7 +34,7 @@ flowchart LR
 ├── requirements.txt
 ├── fraudlib/            shared code: eda.py (paths, theme, loaders, checks), cleaning.py (log, I/O, link keys)
 ├── 1_eda/               00_overview … 04_user0_file  (+ outputs/ checklists)
-├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise
+├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise, 15_train_test_split
 ├── 3_features/          (next stage)
 ├── 4_modelling/         (later stage)
 ├── reports/             data-quality PDFs + build_reports.py
@@ -52,7 +52,8 @@ python -m pip install -r requirements.txt
 1. **EDA:** run `1_eda/01`–`04` (any order), then `1_eda/00_overview`, which compiles their checklists.
    `01_transactions` takes about 2.5 min and needs about 4.5 GB of RAM; the others take seconds to about 1 min.
 2. **Reports:** run `python reports/build_reports.py` (uses the EDA checklists).
-3. **Cleaning:** run `2_cleaning/10`–`13` (any order), then `14_link_and_finalise`. Outputs and
+3. **Cleaning:** run `2_cleaning/10`–`13` (any order), then `14_link_and_finalise`, then `15_train_test_split`
+   (re-run 15 whenever 14 is re-run: 14 rewrites the final files without the `split` column). Outputs and
    `cleaning_log.csv` go to `data/cleaned/`.
 4. **Excel view (optional):** `python tools/make_excel_extract.py` writes `data/samples/transactions_explore.xlsx`.
 
@@ -62,5 +63,7 @@ All notebooks are saved with their outputs, so results can be read without re-ru
 
 - **Fraud is rare:** 0.12% of transactions (29,757).
 - **Fraud labels stop on 27 Oct 2019:** those later rows are held out as unlabelled (decision T3).
+- **Split by time (P5):** train to Oct 2017 (24,924 fraud), validation Nov 2017 – Oct 2018 (2,217),
+  test Nov 2018 – Oct 2019 (2,616).
 - **Every null is structural:** they mark online or foreign merchants, or "no error".
 - **The User0 file** is an exact copy of User 0's rows in the main file.

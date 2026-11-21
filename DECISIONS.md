@@ -14,6 +14,7 @@ New decisions are appended; a decision that is later replaced is marked *superse
 | P2 | 2026-10-18 | The EDA stays objective: explicit criteria and exact counts, no judgements, no cleaning | Keeps findings separate from decisions; all decisions are made explicitly, here | An EDA with built-in recommendations (mixes facts and opinions) | `1_eda/` |
 | P3 | 2026-10-19 | Work is organised per dataset, transactions first (EDA and cleaning) | Systematic, one table at a time; easier to follow and review | One notebook mixing all tables by topic | `1_eda/01–04`, `2_cleaning/10–13` |
 | P4 | 2026-10-23 | Removals cascade down the links in one final step: user → their cards → their transactions; card → its transactions. Never upwards | Keeps linked datasets consistent whatever order the per-dataset notebooks run in | Removing linked rows inside each notebook (order-dependent, easy to miss a table) | `2_cleaning/14_link_and_finalise` |
+| P5 | 2026-11-22 | Train / validation / test **by time** inside the labelled period: train < 2017-11-01; validation 2017-11-01 → 2018-10-31; test 2018-11-01 → 2019-10-27; the T3 hold-out is `unlabelled`. Stored as a `split` column on the final transactions tables | Fraud is bursty (55 frauds in 2011 vs 3,835 in 2010), so random splits overstate performance; full 12-month validation and test windows cover all seasons, and the test year is the most recent (2,616 fraud rows in test, 2,217 in validation) | Calendar-year split (validation 2018, test 2019 to 27 Oct): test only 10 months, 2,087 fraud rows | `15_train_test_split` |
 
 ## Transactions
 
@@ -58,6 +59,4 @@ New decisions are appended; a decision that is later replaced is marked *superse
 
 ## Open / proposed (not yet decided)
 
-| Topic | Proposal | Notes |
-|---|---|---|
-| Test set | Time-based split inside the labelled period (e.g. its last 6–12 months) | Random splits overstate performance on bursty fraud |
+*Nothing open at the moment.*
