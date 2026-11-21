@@ -36,6 +36,7 @@ New decisions are appended; a decision that is later replaced is marked *superse
 | ID | Date | EDA evidence | Decision | Why | Alternatives considered | Implemented in |
 |---|---|---|---|---|---|---|
 | U1 | 2026-10-23 | No id column; links use row position, supported by every user's card count matching the cards file (`1_eda/00_overview` §2.3) | Add `user_id` = original row position | Removing or re-ordering user rows would otherwise re-assign cards and transactions to the wrong user | Keep relying on row position (breaks after any removal) | `11_clean_users` step 1 |
+| U2 | 2026-11-22 | Income and debt are text with `$` (`"$59696"`); all values match `^\$\d+$` (`1_eda/02_users` §5) | Add `yearly_income`, `per_capita_income_zipcode`, `total_debt` as numbers | Numeric values are needed for any customer-level feature | – | `11_clean_users` step 2 |
 
 ## Cards
 
