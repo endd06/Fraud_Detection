@@ -46,6 +46,7 @@ New decisions are appended; a decision that is later replaced is marked *superse
 | ID | Date | EDA evidence | Decision | Why | Alternatives considered | Implemented in |
 |---|---|---|---|---|---|---|
 | C1 | 2026-11-22 | `Card on Dark Web` = `No` for all 6,146 cards (`1_eda/03_cards` §5) | Drop the column | A constant carries no information | – | `12_clean_cards` step 1 |
+| C2 | 2026-11-22 | 90% of `Card Number` values fail the Luhn checksum; 617 `CVV` values lost leading zeros (`1_eda/03_cards` §5) | Drop both columns | Sensitive credentials with no modelling use; the card key is (User, CARD INDEX) | Keep them: privacy risk, no benefit | `12_clean_cards` step 2 |
 
 ## User0 file
 
