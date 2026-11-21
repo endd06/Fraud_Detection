@@ -52,12 +52,12 @@ New decisions are appended; a decision that is later replaced is marked *superse
 
 ## User0 file
 
-*No decisions yet.* Relevant evidence: all 19,963 rows are identical to the main file's rows for User 0
-(`1_eda/04_user0_file` §6).
+| ID | Date | EDA evidence | Decision | Why | Alternatives considered | Implemented in |
+|---|---|---|---|---|---|---|
+| Z1 | 2026-11-22 | All 19,963 rows identical, in order, to the main file's rows for User 0 (`1_eda/04_user0_file` §6) | Leave the file out of the final cleaned data (re-checked against the cleaned transactions first); raw file kept for code tests | Including it would double-count User 0 and could leak the same rows into training and test | Keep it as a separate cleaned table: no use, risk of accidental merging | `13_clean_user0_file` step 1, `14_link_and_finalise` |
 
 ## Open / proposed (not yet decided)
 
 | Topic | Proposal | Notes |
 |---|---|---|
 | Test set | Time-based split inside the labelled period (e.g. its last 6–12 months) | Random splits overstate performance on bursty fraud |
-| User0 file | Exclude from modelling | Exact duplicate of User 0 in the main file |
