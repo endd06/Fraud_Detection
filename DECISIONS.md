@@ -37,6 +37,7 @@ New decisions are appended; a decision that is later replaced is marked *superse
 |---|---|---|---|---|---|---|
 | U1 | 2026-10-23 | No id column; links use row position, supported by every user's card count matching the cards file (`1_eda/00_overview` §2.3) | Add `user_id` = original row position | Removing or re-ordering user rows would otherwise re-assign cards and transactions to the wrong user | Keep relying on row position (breaks after any removal) | `11_clean_users` step 1 |
 | U2 | 2026-11-22 | Income and debt are text with `$` (`"$59696"`); all values match `^\$\d+$` (`1_eda/02_users` §5) | Add `yearly_income`, `per_capita_income_zipcode`, `total_debt` as numbers | Numeric values are needed for any customer-level feature | – | `11_clean_users` step 2 |
+| U3 | 2026-11-22 | `Birth Year` + `Current Age` = 2019 for 1,611 users and 2020 for 389, read in the EDA report as ages taken at different dates (`1_eda/02_users` §5) | Checked, no change: age on 2020-02-28 from birth year and month equals `Current Age` for all 2,000 users; keep `Current Age` | The 2019/2020 split is explained by birth months after February, so ages are consistent; a recomputed column would duplicate `Current Age` | Add a recomputed `age` column (initial proposal): redundant | `11_clean_users` step 3 |
 
 ## Cards
 
