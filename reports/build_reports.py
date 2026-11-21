@@ -292,6 +292,7 @@ build(
 C = "cards"
 cards = pd.read_csv(ROOT / "data" / "sd254_cards.csv")
 dark_values = cards["Card on Dark Web"].value_counts()
+zero_limit_credit = int(((cards["Credit Limit"] == "$0") & (cards["Card Type"] == "Credit")).sum())
 build(
     "03_cards_data_quality.pdf", "Cards", "sd254_cards.csv", "03_cards.ipynb",
     facts=[("Rows (cards)", n(len(cards))), ("Columns", str(cards.shape[1])), ("Card identifier", "(User, CARD INDEX)"),
@@ -319,8 +320,9 @@ build(
          affected(C, "CVV with fewer than 3 digits"),
          "Drop CVV; it's sensitive and has no place in a model."),
         ("Low", "Cards with a $0 credit limit",
-         "Likely debit or prepaid products without a credit line.",
-         affected(C, "Credit Limit = 0"), "Keep; add a 'no credit line' flag if credit limit is used."),
+         f"{zero_limit_credit} of them are <i>credit</i> cards, so card type does not explain it; what $0 means is "
+         "unknown (no credit line, a missing value or a generator artefact).",
+         affected(C, "Credit Limit = 0"), "Keep the value; flag it (is_zero_credit_limit) rather than guessing."),
         ("Low", "Cards never used",
          "These cards have no transactions at all.",
          affected(C, "Card with no transactions"), "No action needed; expect them to drop out of joins."),
