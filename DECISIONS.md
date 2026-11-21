@@ -29,6 +29,7 @@ New decisions are appended; a decision that is later replaced is marked *superse
 | T8 | 2026-11-22 | `Is Fraud?` is Yes/No text; 29,757 Yes, all in the labelled period (`1_eda/01_transactions` §5, §7) | Add `is_fraud` = 1/0 | Models need a numeric target | – | `10_clean_transactions` step 8 |
 | T9 | 2026-11-22 | `Errors?` empty = no error (98.4%), otherwise comma-separated codes, 7 distinct (`1_eda/01_transactions` §5.1) | Add `has_error` and one 0/1 column per error code (`error_bad_cvv`, …) | Credential errors (bad CVV / card number / expiration) are linked to card testing; flags make each usable | One category column of code combinations (23 combos, sparse) | `10_clean_transactions` step 9 |
 | T10 | 2026-11-22 | `Zip` is a decimal (`91750.0`), all whole numbers; empty for online and foreign shops (`1_eda/01_transactions` §2.4) | Add `merchant_zip` as 5-digit text | ZIP is a code, not a quantity; text keeps leading zeros (e.g. `01005`) and joins cleanly with ZIP data | Integer ZIP: drops leading zeros | `10_clean_transactions` step 10 |
+| T11 | 2026-11-22 | 66 rows equal an earlier row in all 15 columns; none differ only in the label (`1_eda/01_transactions` §4) | Flag them (`is_exact_duplicate` = 1 for repeats), keep all rows | Minute-level times make real repeat purchases possible; flagging keeps the option to exclude them later | Delete the 66 repeats: irreversible guess about whether they are errors | `10_clean_transactions` step 11 |
 
 ## Users
 
