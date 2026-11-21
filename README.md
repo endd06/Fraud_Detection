@@ -22,7 +22,7 @@ flowchart LR
 |---|---|---|---|
 | 1. Explore | `1_eda/` | Objective checks per dataset (criteria + exact counts), no judgements or changes. `00_overview` covers the schema, the ERD and cross-table checks, and compiles all checklists. | done |
 | 2. Decide | `DECISIONS.md`, `reports/` | Plain-language issue reports per dataset; each cleaning decision logged with its evidence and reasoning | ongoing |
-| 3. Clean | `2_cleaning/` | One notebook per dataset applies the decided steps; `14_link_and_finalise` carries removals across linked tables and writes `data/cleaned/` | transactions in progress |
+| 3. Clean | `2_cleaning/` | One notebook per dataset applies the decided steps; `14_link_and_finalise` carries removals across linked tables and writes `data/cleaned/` | transactions done (T1–T11, no rows removed); users, cards, user0 file next |
 | 4. Features | `3_features/` | Per-card behaviour features (velocity, novelty, amount vs usual, location) | next |
 | 5. Model | `4_modelling/` | Time-based split, imbalance-aware training and evaluation | later |
 
