@@ -246,7 +246,8 @@ build(
 # ================================================================================================ users
 U = "users"
 users = pd.read_csv(ROOT / "data" / "sd254_users.csv")
-ref_years = (users["Birth Year"] + users["Current Age"]).value_counts().sort_index()
+age_at_ref = 2020 - users["Birth Year"] - (users["Birth Month"] > 2).astype(int)   # age on 28 Feb 2020
+ages_consistent = bool((age_at_ref == users["Current Age"]).all())
 income = pd.to_numeric(users["Yearly Income - Person"].str.replace("$", "", regex=False))
 low_income = int((income < 3000).sum())
 build(
@@ -254,8 +255,8 @@ build(
     facts=[("Rows (customers)", n(len(users))), ("Columns", str(users.shape[1])), ("Exact duplicate rows", "0"),
            ("Columns with empty values", "1 (Apartment)")],
     summary="The customer file is small and complete. The main thing to know is that it has <b>no ID column</b>, so "
-            "links to cards and transactions depend on the row order. Ages were also calculated at two different "
-            "dates, and a handful of income values are implausible.",
+            "links to cards and transactions depend on the row order. A handful of income values are also "
+            "implausible.",
     issues=[
         ("High", "No customer ID column",
          "Cards and transactions refer to a customer by row number (0–1,999). The evidence supports this: every "
@@ -263,13 +264,6 @@ build(
          "break every link.",
          f"<b>{n(len(users))}</b> rows<br/><font color='#7d7b75'>all customers</font>",
          "Add an explicit user_id = row number immediately after loading, before anything else."),
-        ("Medium", "Ages calculated at two different dates",
-         "Birth Year + Current Age gives " + " for some and ".join(f"{y}" for y in ref_years.index) +
-         f" for others ({n(int(ref_years.iloc[0]))} vs {n(int(ref_years.iloc[-1]))} customers), so ages are off by up "
-         "to a year.",
-         "<br/>".join(f"<b>{n(int(v))}</b> rows → {y}" for y, v in ref_years.items()) +
-         f"<br/><font color='#7d7b75'>all {n(len(users))} customers</font>",
-         "Recompute age from Birth Year (and Month) using one fixed reference date."),
         ("Medium", "Implausible income values",
          f"{chk(U, 'Per Capita Income = 0')[0]} customers have a ZIP-level income of $0, and {low_income} report a yearly "
          f"income under $3,000 (as low as ${int(income.min())}).",
@@ -289,6 +283,7 @@ build(
               "are older than their retirement age (retirees). Both are plausible values. About 6% of yearly incomes "
               "lie outside the usual outlier fences; these are mostly high earners.",
     clean=["No duplicate rows", "All FICO scores between 300 and 850", "All birth months valid",
+           *(["Ages are consistent: every Current Age equals the age on 28 Feb 2020"] if ages_consistent else []),
            "Gender has only two consistent values", "Card count per customer matches the cards file",
            "No stray spaces in text fields"],
 )
