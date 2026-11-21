@@ -43,7 +43,9 @@ New decisions are appended; a decision that is later replaced is marked *superse
 
 ## Cards
 
-*No decisions yet.*
+| ID | Date | EDA evidence | Decision | Why | Alternatives considered | Implemented in |
+|---|---|---|---|---|---|---|
+| C1 | 2026-11-22 | `Card on Dark Web` = `No` for all 6,146 cards (`1_eda/03_cards` §5) | Drop the column | A constant carries no information | – | `12_clean_cards` step 1 |
 
 ## User0 file
 
