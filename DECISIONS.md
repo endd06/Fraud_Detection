@@ -47,6 +47,7 @@ New decisions are appended; a decision that is later replaced is marked *superse
 |---|---|---|---|---|---|---|
 | C1 | 2026-11-22 | `Card on Dark Web` = `No` for all 6,146 cards (`1_eda/03_cards` §5) | Drop the column | A constant carries no information | – | `12_clean_cards` step 1 |
 | C2 | 2026-11-22 | 90% of `Card Number` values fail the Luhn checksum; 617 `CVV` values lost leading zeros (`1_eda/03_cards` §5) | Drop both columns | Sensitive credentials with no modelling use; the card key is (User, CARD INDEX) | Keep them: privacy risk, no benefit | `12_clean_cards` step 2 |
+| C3 | 2026-11-22 | `Credit Limit` is text with `$`; 31 cards have $0 (`1_eda/03_cards` §5) | Add numeric `credit_limit` and an `is_zero_credit_limit` flag | Numbers needed for features. 26 of the 31 $0 limits are on credit cards, so card type does not explain them and their meaning is unknown: flagged, not changed | Treat $0 as missing: an unverified guess | `12_clean_cards` step 3 |
 
 ## User0 file
 
