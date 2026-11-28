@@ -23,8 +23,8 @@ flowchart LR
 | 1. Explore | `1_eda/` | Objective checks per dataset (criteria + exact counts), no judgements or changes. `00_overview` covers the schema, the ERD and cross-table checks, and compiles all checklists. | done |
 | 2. Decide | `DECISIONS.md`, `reports/` | Plain-language issue reports per dataset; each cleaning decision logged with its evidence and reasoning | ongoing |
 | 3. Clean | `2_cleaning/` | One notebook per dataset applies the decided steps; `14_link_and_finalise` carries removals across linked tables and writes `data/cleaned/`; `15_train_test_split` adds the time-based `split` column | done: transactions T1–T11, users U1–U5, cards C1–C4, user0 file excluded (Z1), split (P5) |
-| 4. Features | `3_features/` | Per-card behaviour features from past rows only; writes `data/features/` | batch 1 done: F1–F4 (outside home state, velocity, first-time merchant, amount vs usual) |
-| 5. Model | `4_modelling/` | Rule vs model on validation (test kept for the end) | baseline done: M1–M4 (56.8% of fraud caught at 0.5% alerts) |
+| 4. Features | `3_features/` | Per-card behaviour features from past rows only; writes `data/features/` | batches 1–2 done: F1–F7 (location, velocity, first-time merchant and shop type, amount vs usual, recent spend) |
+| 5. Model | `4_modelling/` | Rule vs model on validation (test kept for the end) | baseline done: M1–M5 (59.9% of fraud caught at 0.5% alerts) |
 
 ## Repository layout
 
@@ -55,9 +55,9 @@ python -m pip install -r requirements.txt
 3. **Cleaning:** run `2_cleaning/10`–`13` (any order), then `14_link_and_finalise`, then `15_train_test_split`
    (re-run 15 whenever 14 is re-run: 14 rewrites the final files without the `split` column). Outputs and
    `cleaning_log.csv` go to `data/cleaned/`.
-4. **Features:** run `3_features/20_card_behaviour` (about 1 min, about 5.5 GB of RAM) after step 3; it writes
+4. **Features:** run `3_features/20_card_behaviour` (about 2 min, about 7.5 GB of RAM) after step 3; it writes
    `data/features/transactions_features.parquet`.
-5. **Modelling:** run `4_modelling/30_baseline` (under 1 min) after step 4.
+5. **Modelling:** run `4_modelling/30_baseline` (about 2 min) after step 4.
 6. **Excel view (optional):** `python tools/make_excel_extract.py` writes `data/samples/transactions_explore.xlsx`.
 
 All notebooks are saved with their outputs, so results can be read without re-running.
@@ -71,5 +71,6 @@ All notebooks are saved with their outputs, so results can be read without re-ru
 - **Every null is structural:** they mark online or foreign merchants, or "no error".
 - **The User0 file** is an exact copy of User 0's rows in the main file.
 - **Strongest feature so far (F3):** a card's first visit to a merchant is 12.7× as likely to be fraud (train split).
-- **Baseline (M3):** flagging the 0.5% most suspicious validation transactions catches 56.8% of fraud
-  (one-line rule: 54.1%); at 0.1% alerts, 35.5% of the flagged transactions are fraud.
+- **Baseline (M3, M5):** flagging the 0.5% most suspicious validation transactions catches 56.8% of fraud
+  (one-line rule: 54.1%), 59.9% with the batch-2 features. Results move by up to 71 fraud rows between random
+  training samples, as much as the batch-2 gain.
