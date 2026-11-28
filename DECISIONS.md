@@ -71,6 +71,7 @@ New decisions are appended; a decision that is later replaced is marked *superse
 | ID | Date | Evidence | Decision | Why | Alternatives considered | Implemented in |
 |---|---|---|---|---|---|---|
 | M1 | 2026-11-29 | Validation: 0.129% fraud, so 'never fraud' is 99.87% accurate; a random score catches 0.6% of fraud at 0.5% alerts, PR-AUC 0.0013 (`4_modelling/30_baseline` §1) | Main measure: **share of fraud caught when the top 0.5% most suspicious transactions are flagged**, with precision; also PR-AUC. Measured on validation; test not loaded | Matches how a fraud team works (a fixed number of checks); accuracy says nothing at this fraud rate | (a) accuracy: meaningless here; (b) ROC-AUC: looks high even for weak models when fraud is this rare | `30_baseline` step 1 |
+| M2 | 2026-11-29 | Validation: the rule flags 0.49% of transactions and catches 1,200 of 2,217 fraud rows (54.1%), precision 14.2% (§2) | Reference rule to beat: flag **first visit to the merchant and (online or abroad)** | A model is only worth its complexity if it beats a one-line rule built from the same features | Rule with amount thresholds: more tuning, same purpose | `30_baseline` step 2 |
 
 ## Open / proposed (not yet decided)
 
