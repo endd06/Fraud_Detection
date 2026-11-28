@@ -1,11 +1,16 @@
-# 3 · Features (next stage)
+# 3 · Features
 
-Feature engineering on `data/cleaned/`. Planned groups (see the EDA and the discussion in DECISIONS.md):
+Feature engineering on `data/cleaned/`. Every feature uses only a card's **earlier** transactions (no leakage), and
+is checked on the train split only. Output: `data/features/transactions_features.parquet`, one row per transaction,
+keyed by `tx_id`, with `split` and `is_fraud`. Each feature has a decision ID in [DECISIONS.md](../DECISIONS.md).
 
-- **Card-relative behaviour:** amount vs the card's usual spend, first visit to a merchant
-- **Velocity:** transactions and spend per card over the last 1 h / 24 h / 7 days; time since the previous transaction
-- **Location and channel:** `channel` (decision T4), location relative to the cardholder's home state
-- **Merchant context:** category, historical rates computed from past data only (no leakage)
-- **Authorisation errors:** recent error counts per card
+| Notebook | Features | Decisions | Status |
+|---|---|---|---|
+| `20_card_behaviour.ipynb` | `outside_home_state`, `secs_since_prev_tx`, `tx_count_24h`, `first_time_merchant`, `amount_vs_usual` | F1–F4 | done |
 
-Each feature notebook will follow the same pattern: one decision ID per feature group in `DECISIONS.md`.
+Possible next batch (not decided):
+
+- **Location:** distance in km from the customer's home to the merchant ZIP
+- **Velocity:** more windows (1 h, 7 days) and spend totals per window
+- **Authorisation errors:** recent error counts per card (card testing)
+- **Time habits:** hour of day compared with the card's usual hours
