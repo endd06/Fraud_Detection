@@ -15,7 +15,7 @@ flowchart LR
     dec --> clean["2_cleaning<br/>10–13 per dataset<br/>14 link & finalise"]
     raw --> clean
     clean --> cleaned[("data/cleaned/<br/>cleaned tables<br/>+ cleaning log")]
-    cleaned --> feat["3_features<br/>20 card behaviour"] --> model["4_modelling<br/>(later)"]
+    cleaned --> feat["3_features<br/>20 card behaviour"] --> model["4_modelling<br/>30 baseline"]
 ```
 
 | Stage | Folder | What happens | Status |
@@ -24,7 +24,7 @@ flowchart LR
 | 2. Decide | `DECISIONS.md`, `reports/` | Plain-language issue reports per dataset; each cleaning decision logged with its evidence and reasoning | ongoing |
 | 3. Clean | `2_cleaning/` | One notebook per dataset applies the decided steps; `14_link_and_finalise` carries removals across linked tables and writes `data/cleaned/`; `15_train_test_split` adds the time-based `split` column | done: transactions T1–T11, users U1–U5, cards C1–C4, user0 file excluded (Z1), split (P5) |
 | 4. Features | `3_features/` | Per-card behaviour features from past rows only; writes `data/features/` | batch 1 done: F1–F4 (outside home state, velocity, first-time merchant, amount vs usual) |
-| 5. Model | `4_modelling/` | Time-based split, imbalance-aware training and evaluation | later |
+| 5. Model | `4_modelling/` | Rule vs model on validation (test kept for the end) | baseline done: M1–M4 (56.8% of fraud caught at 0.5% alerts) |
 
 ## Repository layout
 
@@ -36,11 +36,11 @@ flowchart LR
 ├── 1_eda/               00_overview … 04_user0_file  (+ outputs/ checklists)
 ├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise, 15_train_test_split
 ├── 3_features/          20_card_behaviour
-├── 4_modelling/         (later stage)
+├── 4_modelling/         30_baseline
 ├── reports/             data-quality PDFs + build_reports.py
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 ├── archive/             superseded work kept for reference (dashboard pipeline, single EDA notebook)
-└── data/                raw CSVs, cleaned/, features/, samples/  (not tracked in git)
+└── data/                raw CSVs, cleaned/, features/, models/, samples/  (not tracked in git)
 ```
 
 ## How to run
@@ -57,7 +57,8 @@ python -m pip install -r requirements.txt
    `cleaning_log.csv` go to `data/cleaned/`.
 4. **Features:** run `3_features/20_card_behaviour` (about 1 min, about 5.5 GB of RAM) after step 3; it writes
    `data/features/transactions_features.parquet`.
-5. **Excel view (optional):** `python tools/make_excel_extract.py` writes `data/samples/transactions_explore.xlsx`.
+5. **Modelling:** run `4_modelling/30_baseline` (under 1 min) after step 4.
+6. **Excel view (optional):** `python tools/make_excel_extract.py` writes `data/samples/transactions_explore.xlsx`.
 
 All notebooks are saved with their outputs, so results can be read without re-running.
 
@@ -70,3 +71,5 @@ All notebooks are saved with their outputs, so results can be read without re-ru
 - **Every null is structural:** they mark online or foreign merchants, or "no error".
 - **The User0 file** is an exact copy of User 0's rows in the main file.
 - **Strongest feature so far (F3):** a card's first visit to a merchant is 12.7× as likely to be fraud (train split).
+- **Baseline (M3):** flagging the 0.5% most suspicious validation transactions catches 56.8% of fraud
+  (one-line rule: 54.1%); at 0.1% alerts, 35.5% of the flagged transactions are fraud.
