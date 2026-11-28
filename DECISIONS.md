@@ -3,7 +3,7 @@
 Each decision that shapes the data is recorded here: the evidence that prompted it, why, the alternatives
 considered, and where it is implemented. Cleaning notebooks reference these IDs at each step.
 
-**IDs:** `P` = project-wide · `T` = transactions · `U` = users · `C` = cards · `Z` = user0 file · `F` = features.
+**IDs:** `P` = project-wide · `T` = transactions · `U` = users · `C` = cards · `Z` = user0 file · `F` = features · `M` = modelling.
 New decisions are appended; a decision that is later replaced is marked *superseded*, not deleted.
 
 ## Project-wide
@@ -65,6 +65,12 @@ New decisions are appended; a decision that is later replaced is marked *superse
 | F2 | 2026-11-28 | Train split: 10–60 min since the card's previous transaction 0.252% fraud vs 0.059% after more than 24 h; 6–10 transactions in the previous 24 h 0.262% vs 0.059% with none (§2) | Add `secs_since_prev_tx` (empty for a card's first transaction) and `tx_count_24h` (the card's earlier transactions in the previous 24 h) | Fraud comes in quick bursts on one card; both use only earlier rows of the same card | (a) counts per calendar day: break at midnight; (b) more windows (1 h, 7 days) and spend totals: later batch | `20_card_behaviour` step 2 |
 | F3 | 2026-11-28 | Train split: first visit to a merchant 1.563% fraud vs 0.060% for merchants visited before; 2.088% for cards with 1,000+ earlier transactions (§3) | Add `first_time_merchant` = 1 when the card has no earlier transaction with that `Merchant Name` | Strongest signal in this batch (12.7× the base rate): fraudsters shop where the owner never does | Merchant fraud rate (target encoding): needs careful past-only handling to avoid leakage; possible later | `20_card_behaviour` step 3 |
 | F4 | 2026-11-28 | Train split: amount over 10× the card's usual 0.845% fraud, 5–10× 0.450%, vs 0.059% at 0.5–2× (§4) | Add `amount_vs_usual` = `amount` ÷ median of the card's previous 100 purchases (`amount > 0`); empty for refunds, zero amounts and cards with fewer than 10 earlier purchases | Unusually large amounts for that card are suspicious; the median ignores single large purchases, and the last 100 follow spending changes over 28 years | (a) mean of past amounts: pulled up by large purchases; (b) median of all history (the proposal's 'so far'): does not follow changes in spending | `20_card_behaviour` step 4 |
+
+## Modelling
+
+| ID | Date | Evidence | Decision | Why | Alternatives considered | Implemented in |
+|---|---|---|---|---|---|---|
+| M1 | 2026-11-29 | Validation: 0.129% fraud, so 'never fraud' is 99.87% accurate; a random score catches 0.6% of fraud at 0.5% alerts, PR-AUC 0.0013 (`4_modelling/30_baseline` §1) | Main measure: **share of fraud caught when the top 0.5% most suspicious transactions are flagged**, with precision; also PR-AUC. Measured on validation; test not loaded | Matches how a fraud team works (a fixed number of checks); accuracy says nothing at this fraud rate | (a) accuracy: meaningless here; (b) ROC-AUC: looks high even for weak models when fraud is this rare | `30_baseline` step 1 |
 
 ## Open / proposed (not yet decided)
 
