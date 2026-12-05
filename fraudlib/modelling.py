@@ -24,25 +24,35 @@ TUNED = dict(learning_rate=0.1, early_stopping=False, min_samples_leaf=500, l2_r
              max_iter=800)                                                    # settings from M7
 
 
-def load_model_data():
-    """Inputs X, target y and split for the train and validation rows. The test split is never returned."""
+def load_model_data(splits=("train", "validation")):
+    """Inputs X, target y and split for the rows of the given splits. By default train and validation only: the
+    test split (and the unlabelled hold-out) is loaded only when asked for explicitly (final test, M11)."""
+    cols = ["tx_id", "User", "Card", "amount", "channel", "MCC"] + ERRORS
+    labelled = pd.read_parquet(CLEANED / "transactions.parquet", columns=cols)
+    channels = labelled["channel"].cat.categories                      # fixed codes, same in every call
+    mccs = np.sort(labelled["MCC"].unique())                           # 109 shop types, all present in train
     feat = pd.read_parquet(FEATURES / "transactions_features.parquet")
-    feat = feat[feat["split"] != "unlabelled"].reset_index(drop=True)
-    tx = pd.read_parquet(CLEANED / "transactions.parquet", columns=["tx_id", "User", "Card", "amount", "channel", "MCC"] + ERRORS)
+    if "unlabelled" in splits:
+        tx = pd.concat([labelled.astype({"channel": str}),
+                        pd.read_parquet(CLEANED / "transactions_unlabelled.parquet", columns=cols).astype({"channel": str})])
+        tx = tx.sort_values("tx_id", kind="stable").reset_index(drop=True)
+    else:
+        feat = feat[feat["split"] != "unlabelled"].reset_index(drop=True)
+        tx = labelled
     assert (tx["tx_id"].to_numpy() == feat["tx_id"].to_numpy()).all(), "features and transactions not aligned"
 
-    keep = feat["split"].isin(["train", "validation"]).to_numpy()
+    keep = feat["split"].isin(list(splits)).to_numpy()
     cards = load_table("cards", final=True).set_index(["User", "CARD INDEX"])["has_chip"]
     batches = [c for c in BATCH1 + BATCH2 + BATCH3 if c in feat.columns]
     X = pd.concat([feat.loc[keep, batches].reset_index(drop=True),
                    tx.loc[keep, ["amount"] + ERRORS].reset_index(drop=True)], axis=1)
-    X["channel"] = tx.loc[keep, "channel"].cat.codes.to_numpy()
-    X["MCC"] = pd.Categorical(tx.loc[keep, "MCC"]).codes
+    X["channel"] = pd.Categorical(tx.loc[keep, "channel"], categories=channels).codes
+    X["MCC"] = pd.Categorical(tx.loc[keep, "MCC"], categories=mccs).codes
     X["has_chip"] = cards.reindex(pd.MultiIndex.from_arrays([tx.loc[keep, "User"], tx.loc[keep, "Card"]])).to_numpy()
     X = X.astype("float32")
     y = feat.loc[keep, "is_fraud"].to_numpy()
     split = feat.loc[keep, "split"].astype(str).to_numpy()
-    assert not np.isin(split, ["test", "unlabelled"]).any()
+    assert set(np.unique(split)) <= set(splits)
     return X, y, split
 
 
