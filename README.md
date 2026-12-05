@@ -3,7 +3,7 @@
 An end-to-end fraud-detection project on **24.4 million card transactions** (IBM synthetic data, 1991–2020): exploratory
 analysis, cleaning, behavioural feature engineering, and a gradient-boosted model trained on the GPU, evaluated
 once on a year of data it had never seen. Every step that changes the data or the model is recorded with its
-evidence in a [decision log](DECISIONS.md) (54 decisions).
+evidence in a [decision log](DECISIONS.md) (56 decisions).
 
 > **Result:** flagging the **0.5%** most suspicious transactions of the held-out test year catches **92.5% of all
 > fraud** (2,419 of 2,616 cases). At 0.1% alerts, **87%** of the flagged transactions are fraud.
@@ -27,7 +27,7 @@ top 0.5% most suspicious transactions are flagged**, plus precision and PR-AUC.
 | **2. Clean** | 25 decisions: proper types, a channel column (online / in person in the US / abroad), ISO country codes, error flags, privacy (names, card numbers and CVVs dropped). **No rows removed**; removals would cascade users → cards → transactions | [`2_cleaning/`](2_cleaning) |
 | **3. Split by time** | Train to Oct 2017 · validation Nov 2017 – Oct 2018 · test Nov 2018 – Oct 2019 · transactions after the last fraud label (27 Oct 2019) held out as unlabelled. Fraud comes in bursts, so a random split would overstate results | `15_train_test_split` |
 | **4. Features** | 13 decisions. Behaviour features built **only from the card's earlier transactions** (checked against a brute-force re-implementation): first visit to a merchant or shop type, amount and 24-hour spend vs the card's usual, distance from home, time since the previous transaction, unusual hour for the card, recent failed attempts. Customer and card data (income, credit score, card type, credit limit, chip use) without protected characteristics or information from after the transaction | [`3_features/`](3_features) |
-| **5. Model** | One-line rule baseline → gradient-boosted trees → tuning for **stability** (results varied by up to 91 fraud cases between random training samples; now about 6) → XGBoost on the GPU (5× faster) → one final test → customer and card data and all 20M training rows tested (no gain) → walk-forward evaluation over 12 years | [`4_modelling/`](4_modelling) |
+| **5. Model** | One-line rule baseline → gradient-boosted trees → tuning for **stability** (results varied by up to 91 fraud cases between random training samples; now about 6) → XGBoost on the GPU (5× faster) → one final test → customer and card data and all 20M training rows tested (no gain) → walk-forward evaluation over 12 years → comparison with 5 other model families | [`4_modelling/`](4_modelling) |
 
 ## Results
 
@@ -56,6 +56,19 @@ transactions would overstate certainty).
 - **Keep the history:** a model trained on only the last 3 years caught **6%** in 2017–18, because those years had
   no fraud abroad; the full history still contains the 2009–2011 fraud abroad. Retraining should use all
   earlier years ([`36_walk_forward`](4_modelling/36_walk_forward.ipynb)).
+
+### Why XGBoost: six model families compared
+
+Every model gets the same 25 inputs and the same training rows in all 12 walk-forward years
+([`37_model_comparison`](4_modelling/37_model_comparison.ipynb)):
+
+![Model comparison over 12 walk-forward years](reports/figures/6_model_comparison.png)
+
+XGBoost catches the most fraud in **all 12 years**; LightGBM and a small neural network are close behind. Random
+forest and logistic regression trail by 16–18 points. An **Isolation Forest**, which never sees the fraud labels,
+catches only 21%: most fraud here does not look unusual in general, only unusual *for that card*, and that is
+what the supervised models learn from the labels. (XGBoost's settings were tuned earlier; the others use common
+defaults, so the small gaps could close with tuning.)
 
 ### The caveat: fraud changes over time
 
@@ -119,7 +132,8 @@ flowchart LR
 ├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise, 15_train_test_split
 ├── 3_features/          20_card_behaviour
 ├── 4_modelling/         30_baseline, 31_tuning, 32_feature_batch3, 33_xgboost_gpu, 34_final_test,
-│                        35_customer_card_data, 36_walk_forward
+│                        35_customer_card_data, 36_walk_forward,
+│                        37_model_comparison
 ├── reports/             data-quality PDFs, project summary, figures/ (+ the scripts that build them)
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 └── data/                raw CSVs and all generated data (not tracked in git)
@@ -145,7 +159,8 @@ Download the dataset (see below) into `data/`, then run in order:
 4. **Features:** `3_features/20_card_behaviour` (about 2.5 min, about 12 GB of RAM).
 5. **Modelling:** `4_modelling/30_baseline` (about 2 min), `31_tuning` (about 18 min), `32_feature_batch3` (about
    18 min), `33_xgboost_gpu` (about 12 min), `34_final_test` (about 6 min), `35_customer_card_data` (about 18 min,
-   about 14 GB of RAM), `36_walk_forward` (about 14 min).
+   about 14 GB of RAM), `36_walk_forward` (about 14 min),
+   `37_model_comparison` (about 16 min).
 6. **Figures and summary:** `python reports/make_figures.py`, then `python reports/build_summary.py`.
 
 ## Data

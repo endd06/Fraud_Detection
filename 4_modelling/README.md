@@ -13,6 +13,7 @@ most suspicious transactions are flagged; also precision and PR-AUC. Decisions i
 | `34_final_test.ipynb` | final model (train + validation) scored once on the test year; why test beats validation | M11 | test: 92.5% of fraud caught at 0.5% alerts, PR-AUC 0.78 (train-only model: 76.3%) |
 | `35_customer_card_data.ipynb` | customer and card inputs one group at a time; why swipe/chip hurts; all train rows vs samples | M12–M13 | no gain: inputs not added, sampled training kept (swipe/chip −1,224 fraud rows caught) |
 | `36_walk_forward.ipynb` | 12 one-year windows, each scored by a model trained on earlier data only; all history vs last 3 years | M14–M15 | median 92% of fraud caught at 0.5% alerts, lowest 72%; all history beats a 3-year window in 9 of 12 years |
+| `37_model_comparison.ipynb` | logistic regression, random forest, MLP, LightGBM, XGBoost, Isolation Forest on the 12 walk-forward windows | M16–M17 | XGBoost best in all 12 (86.4% pooled); LightGBM 85.7%, MLP 83.2%, random forest 70.6%, logistic regression 68.2%, Isolation Forest 21.3% |
 
 Trained models are saved to `data/models/` (not tracked in git). Final model: `final_xgb_avg3.joblib`, three
 XGBoost models trained on train + validation whose log-odds scores are averaged (`xgb_score` in
