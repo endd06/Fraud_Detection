@@ -3,11 +3,12 @@
 An end-to-end fraud-detection project on **24.4 million card transactions** (IBM synthetic data, 1991–2020): exploratory
 analysis, cleaning, behavioural feature engineering, and a gradient-boosted model trained on the GPU, evaluated
 once on a year of data it had never seen. Every step that changes the data or the model is recorded with its
-evidence in a [decision log](DECISIONS.md) (52 decisions).
+evidence in a [decision log](DECISIONS.md) (54 decisions).
 
 > **Result:** flagging the **0.5%** most suspicious transactions of the held-out test year catches **92.5% of all
 > fraud** (2,419 of 2,616 cases). At 0.1% alerts, **87%** of the flagged transactions are fraud.
-> For a type of fraud the model has not seen before, expect about **75%** (see [the caveat](#the-caveat-fraud-changes-over-time)).
+> Tested the same way on each of the 12 years 2008–2019 (walk-forward), it catches a median **92%**, and
+> 72–76% in the years when fraud changes (see [the caveat](#the-caveat-fraud-changes-over-time)).
 
 ![Fraud caught vs share of transactions flagged, test year](reports/figures/2_test_curve.png)
 
@@ -26,7 +27,7 @@ top 0.5% most suspicious transactions are flagged**, plus precision and PR-AUC.
 | **2. Clean** | 25 decisions: proper types, a channel column (online / in person in the US / abroad), ISO country codes, error flags, privacy (names, card numbers and CVVs dropped). **No rows removed**; removals would cascade users → cards → transactions | [`2_cleaning/`](2_cleaning) |
 | **3. Split by time** | Train to Oct 2017 · validation Nov 2017 – Oct 2018 · test Nov 2018 – Oct 2019 · transactions after the last fraud label (27 Oct 2019) held out as unlabelled. Fraud comes in bursts, so a random split would overstate results | `15_train_test_split` |
 | **4. Features** | 13 decisions. Behaviour features built **only from the card's earlier transactions** (checked against a brute-force re-implementation): first visit to a merchant or shop type, amount and 24-hour spend vs the card's usual, distance from home, time since the previous transaction, unusual hour for the card, recent failed attempts. Customer and card data (income, credit score, card type, credit limit, chip use) without protected characteristics or information from after the transaction | [`3_features/`](3_features) |
-| **5. Model** | One-line rule baseline → gradient-boosted trees → tuning for **stability** (results varied by up to 91 fraud cases between random training samples; now about 6) → XGBoost on the GPU (5× faster) → one final test → customer and card data and all 20M training rows tested (no gain) | [`4_modelling/`](4_modelling) |
+| **5. Model** | One-line rule baseline → gradient-boosted trees → tuning for **stability** (results varied by up to 91 fraud cases between random training samples; now about 6) → XGBoost on the GPU (5× faster) → one final test → customer and card data and all 20M training rows tested (no gain) → walk-forward evaluation over 12 years | [`4_modelling/`](4_modelling) |
 
 ## Results
 
@@ -41,18 +42,33 @@ Each step was measured on the validation year before moving on:
 
 PR-AUC on the test year: 0.78. Fraud caught was 90–95% in every quarter of the test year.
 
+### Walk-forward: twelve test years instead of one
+
+One test year is a single number. Here every year from Nov 2007 to Oct 2019 is scored by a model trained only on
+the data before it, with a 95% range from resampling cards (fraud comes in bursts on a few cards, so resampling
+transactions would overstate certainty).
+
+![Walk-forward results per year](reports/figures/5_walk_forward.png)
+
+- **Typical year:** median **92%** of fraud caught at 0.5% alerts; all 25,435 fraud cases pooled: 86.5%.
+- **Weak years:** 2007–09 (72–76%) and 2017–18 (75%), the year fraud switched type. The one-line rule catches a
+  median 35%.
+- **Keep the history:** a model trained on only the last 3 years caught **6%** in 2017–18, because those years had
+  no fraud abroad; the full history still contains the 2009–2011 fraud abroad. Retraining should use all
+  earlier years ([`36_walk_forward`](4_modelling/36_walk_forward.ipynb)).
+
 ### The caveat: fraud changes over time
 
-The test score is far above the validation score (75.2%). The reason is a change in the data, not a leak: in late
+The validation year (75.2%) was one of the weak years. The reason is a change in the data, not a leak: in late
 2017, fraud switched from mostly **online** to almost entirely **in person abroad**.
 
 ![Channel of fraud transactions per year](reports/figures/3_fraud_type_shift.png)
 
 The final model was trained up to Oct 2018, so it learned the new type of fraud, and the test year continued it.
 The same model trained only up to Oct 2017 catches **76.3%** of the test year's fraud, in line with validation. In
-earlier years, adding the most recent year to training did not raise scores. So the honest expectation is about
-92% while fraud keeps its 2018–2019 form, and about 75% when a new form appears. In practice, that calls for
-monitoring the fraud mix and retraining regularly.
+earlier years, adding the most recent year to training did not raise scores. The walk-forward results above
+give the honest expectation: about 90% in a typical year, about 75% in a year when fraud changes form. In
+practice, that calls for monitoring the fraud mix and retraining regularly on all history.
 
 ### What did not help, and why
 
@@ -103,7 +119,7 @@ flowchart LR
 ├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise, 15_train_test_split
 ├── 3_features/          20_card_behaviour
 ├── 4_modelling/         30_baseline, 31_tuning, 32_feature_batch3, 33_xgboost_gpu, 34_final_test,
-│                        35_customer_card_data
+│                        35_customer_card_data, 36_walk_forward
 ├── reports/             data-quality PDFs, project summary, figures/ (+ the scripts that build them)
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 └── data/                raw CSVs and all generated data (not tracked in git)
@@ -129,7 +145,7 @@ Download the dataset (see below) into `data/`, then run in order:
 4. **Features:** `3_features/20_card_behaviour` (about 2.5 min, about 12 GB of RAM).
 5. **Modelling:** `4_modelling/30_baseline` (about 2 min), `31_tuning` (about 18 min), `32_feature_batch3` (about
    18 min), `33_xgboost_gpu` (about 12 min), `34_final_test` (about 6 min), `35_customer_card_data` (about 18 min,
-   about 14 GB of RAM).
+   about 14 GB of RAM), `36_walk_forward` (about 14 min).
 6. **Figures and summary:** `python reports/make_figures.py`, then `python reports/build_summary.py`.
 
 ## Data

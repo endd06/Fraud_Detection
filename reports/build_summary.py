@@ -29,7 +29,7 @@ ACCENT = colors.HexColor("#257de0")
 S = {
     "title": ParagraphStyle("title", fontName="Body-Bold", fontSize=19, leading=23, textColor=INK),
     "sub": ParagraphStyle("sub", fontName="Body", fontSize=9.5, leading=13, textColor=INK2),
-    "h": ParagraphStyle("h", fontName="Body-Bold", fontSize=10.5, leading=13, textColor=ACCENT, spaceBefore=7, spaceAfter=2),
+    "h": ParagraphStyle("h", fontName="Body-Bold", fontSize=10.5, leading=13, textColor=ACCENT, spaceBefore=5, spaceAfter=2),
     "p": ParagraphStyle("p", fontName="Body", fontSize=8.6, leading=11.6, textColor=INK),
     "li": ParagraphStyle("li", fontName="Body", fontSize=8.6, leading=11.4, textColor=INK, leftIndent=9, bulletIndent=0),
     "kpi": ParagraphStyle("kpi", fontName="Body-Bold", fontSize=17, leading=20, textColor=ACCENT, alignment=TA_CENTER),
@@ -56,16 +56,17 @@ def figure(name, width):
 
 kpis = [("92.5%", "of test-year fraud caught<br/>at 0.5% alerts"),
         ("87%", "of flagged transactions are fraud<br/>at 0.1% alerts"),
-        ("~75%", "expected for a type of fraud<br/>the model has not seen"),
-        ("52", "decisions logged with<br/>evidence and alternatives")]
+        ("92%", "median over 12 walk-forward<br/>test years (lowest 72%)"),
+        ("54", "decisions logged with<br/>evidence and alternatives")]
 kpi_table = Table([[p(v, "kpi") for v, _ in kpis], [p(l, "kpil") for _, l in kpis]], colWidths=[W / 4] * 4)
 kpi_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), TINT), ("LINEAFTER", (0, 0), (-2, -1), 0.6, colors.white),
                                ("TOPPADDING", (0, 0), (-1, 0), 7), ("BOTTOMPADDING", (0, -1), (-1, -1), 7),
                                ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
 
 half = (W - 6 * mm) / 2
-figs = Table([[figure("2_test_curve.png", half), figure("3_fraud_type_shift.png", half)]], colWidths=[half + 3 * mm] * 2)
-figs2 = Table([[figure("1_progress.png", half), figure("4_feature_importance.png", half)]], colWidths=[half + 3 * mm] * 2)
+fig_w = half * 0.86
+figs = Table([[figure("2_test_curve.png", fig_w), figure("3_fraud_type_shift.png", fig_w)]], colWidths=[half + 3 * mm] * 2)
+figs2 = Table([[figure("5_walk_forward.png", fig_w), figure("4_feature_importance.png", fig_w)]], colWidths=[half + 3 * mm] * 2)
 for f in (figs, figs2):
     f.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                            ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
@@ -87,10 +88,10 @@ story = [
         "fields dropped; no rows removed.",
         "<b>Features (13 decisions):</b> built only from each card's earlier transactions, e.g. first visit to a "
         "merchant, 24-hour spend vs the card's usual, distance from home, unusual hour for the card.",
-        "<b>Modelling (13 decisions):</b> rule baseline → gradient-boosted trees → stability fixes (spread between "
+        "<b>Modelling (15 decisions):</b> rule baseline → gradient-boosted trees → stability fixes (spread between "
         "random training samples cut from 91 to about 6 fraud cases) → XGBoost on the GPU (5× faster) → one final test. "
         "Customer/card data and all 20M training rows were tested and added nothing; swipe-vs-chip even hurt, because "
-        "its link to fraud reversed after 2017.",
+        "its link to fraud reversed after 2017. Walk-forward evaluation over 12 years confirms the result.",
     ]),
     p("Results and the caveat", "h"),
     figs,
@@ -98,8 +99,9 @@ story = [
     p("On the test year the final model caught <b>2,419 of 2,616</b> fraud cases at 0.5% alerts (PR-AUC 0.78), 90–95% "
       "in every quarter. Validation was 75%: in late 2017 fraud switched from online to in person abroad, and the final "
       "model learned the new type from the 2018 data. Trained without that year, the same model catches 76% of the "
-      "test-year fraud. So expect about 92% while fraud keeps this form, and about 75% when a new form appears; "
-      "monitoring the fraud mix and retraining regularly are the natural next steps."),
+      "test-year fraud. Scored the same way on each year 2008–2019 (walk-forward), the model catches a median 92%, "
+      "and 72–76% in years when fraud changes; a model trained on only the last 3 years drops to 6% in 2017–18, so "
+      "retraining should keep all history."),
     Spacer(1, 5),
     figs2,
     p("Stack", "h"),
