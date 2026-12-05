@@ -15,7 +15,7 @@ flowchart LR
     dec --> clean["2_cleaning<br/>10–13 per dataset<br/>14 link & finalise"]
     raw --> clean
     clean --> cleaned[("data/cleaned/<br/>cleaned tables<br/>+ cleaning log")]
-    cleaned --> feat["3_features<br/>20 card behaviour"] --> model["4_modelling<br/>30 baseline<br/>31 tuning"]
+    cleaned --> feat["3_features<br/>20 card behaviour"] --> model["4_modelling<br/>30 baseline<br/>31 tuning<br/>32 batch 3"]
 ```
 
 | Stage | Folder | What happens | Status |
@@ -23,8 +23,8 @@ flowchart LR
 | 1. Explore | `1_eda/` | Objective checks per dataset (criteria + exact counts), no judgements or changes. `00_overview` covers the schema, the ERD and cross-table checks, and compiles all checklists. | done |
 | 2. Decide | `DECISIONS.md`, `reports/` | Plain-language issue reports per dataset; each cleaning decision logged with its evidence and reasoning | ongoing |
 | 3. Clean | `2_cleaning/` | One notebook per dataset applies the decided steps; `14_link_and_finalise` carries removals across linked tables and writes `data/cleaned/`; `15_train_test_split` adds the time-based `split` column | done: transactions T1–T11, users U1–U5, cards C1–C4, user0 file excluded (Z1), split (P5) |
-| 4. Features | `3_features/` | Per-card behaviour features from past rows only; writes `data/features/` | batches 1–2 done: F1–F7 (location, velocity, first-time merchant and shop type, amount vs usual, recent spend) |
-| 5. Model | `4_modelling/` | Rule vs model on validation (test kept for the end) | baseline M1–M5, tuning M6–M8 done: 66.3% of fraud caught at 0.5% alerts |
+| 4. Features | `3_features/` | Per-card behaviour features from past rows only; writes `data/features/` | batches 1–3 done: F1–F10 (location, velocity, novelty, amount and spend vs usual, failed attempts, time of day) |
+| 5. Model | `4_modelling/` | Rule vs model on validation (test kept for the end) | baseline M1–M5, tuning M6–M8, batch-3 check M9 done: 74.7% of fraud caught at 0.5% alerts |
 
 ## Repository layout
 
@@ -37,7 +37,7 @@ flowchart LR
 ├── 1_eda/               00_overview … 04_user0_file  (+ outputs/ checklists)
 ├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise, 15_train_test_split
 ├── 3_features/          20_card_behaviour
-├── 4_modelling/         30_baseline, 31_tuning
+├── 4_modelling/         30_baseline, 31_tuning, 32_feature_batch3
 ├── reports/             data-quality PDFs + build_reports.py
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 ├── archive/             superseded work kept for reference (dashboard pipeline, single EDA notebook)
@@ -56,9 +56,10 @@ python -m pip install -r requirements.txt
 3. **Cleaning:** run `2_cleaning/10`–`13` (any order), then `14_link_and_finalise`, then `15_train_test_split`
    (re-run 15 whenever 14 is re-run: 14 rewrites the final files without the `split` column). Outputs and
    `cleaning_log.csv` go to `data/cleaned/`.
-4. **Features:** run `3_features/20_card_behaviour` (about 2 min, about 7.5 GB of RAM) after step 3; it writes
+4. **Features:** run `3_features/20_card_behaviour` (about 2 min, about 9 GB of RAM) after step 3; it writes
    `data/features/transactions_features.parquet`.
-5. **Modelling:** run `4_modelling/30_baseline` (about 2 min), then `31_tuning` (about 18 min), after step 4.
+5. **Modelling:** run `4_modelling/30_baseline` (about 2 min), then `31_tuning` (about 18 min), then
+   `32_feature_batch3` (about 18 min), after step 4.
 6. **Excel view (optional):** `python tools/make_excel_extract.py` writes `data/samples/transactions_explore.xlsx`.
 
 All notebooks are saved with their outputs, so results can be read without re-running.
@@ -77,3 +78,5 @@ All notebooks are saved with their outputs, so results can be read without re-ru
 - **Tuned (M6–M8):** regularized trees, averaged over 3 models: 66.3% of fraud caught at 0.5% alerts, PR-AUC
   0.39 (was 0.20); at 0.1% alerts about half of the flagged transactions are fraud. Results now vary by about 6
   fraud rows between random training samples (was up to 91).
+- **Batch 3 (M9):** with failed-attempt, time-of-day and spend-vs-usual features: 74.7% of fraud caught at 0.5%
+  alerts, PR-AUC 0.48; at 0.1% alerts 56% of the flagged transactions are fraud.
