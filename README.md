@@ -15,7 +15,7 @@ flowchart LR
     dec --> clean["2_cleaning<br/>10–13 per dataset<br/>14 link & finalise"]
     raw --> clean
     clean --> cleaned[("data/cleaned/<br/>cleaned tables<br/>+ cleaning log")]
-    cleaned --> feat["3_features<br/>20 card behaviour"] --> model["4_modelling<br/>30 baseline<br/>31 tuning<br/>32 batch 3<br/>33 XGBoost GPU"]
+    cleaned --> feat["3_features<br/>20 card behaviour"] --> model["4_modelling<br/>30 baseline<br/>31 tuning<br/>32 batch 3<br/>33 XGBoost GPU<br/>34 final test"]
 ```
 
 | Stage | Folder | What happens | Status |
@@ -24,7 +24,7 @@ flowchart LR
 | 2. Decide | `DECISIONS.md`, `reports/` | Plain-language issue reports per dataset; each cleaning decision logged with its evidence and reasoning | ongoing |
 | 3. Clean | `2_cleaning/` | One notebook per dataset applies the decided steps; `14_link_and_finalise` carries removals across linked tables and writes `data/cleaned/`; `15_train_test_split` adds the time-based `split` column | done: transactions T1–T11, users U1–U5, cards C1–C4, user0 file excluded (Z1), split (P5) |
 | 4. Features | `3_features/` | Per-card behaviour features from past rows only; writes `data/features/` | batches 1–3 done: F1–F10 (location, velocity, novelty, amount and spend vs usual, failed attempts, time of day) |
-| 5. Model | `4_modelling/` | Rule vs model on validation (test kept for the end) | M1–M10 done; current model: XGBoost on the GPU, 75.2% of fraud caught at 0.5% alerts (group B), PR-AUC 0.50 |
+| 5. Model | `4_modelling/` | Rule vs model on validation (test kept for the end) | done (M1–M11): final model tested once on the test year, 92.5% of fraud caught at 0.5% alerts (see caveat below) |
 
 ## Repository layout
 
@@ -37,7 +37,7 @@ flowchart LR
 ├── 1_eda/               00_overview … 04_user0_file  (+ outputs/ checklists)
 ├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise, 15_train_test_split
 ├── 3_features/          20_card_behaviour
-├── 4_modelling/         30_baseline, 31_tuning, 32_feature_batch3, 33_xgboost_gpu
+├── 4_modelling/         30_baseline, 31_tuning, 32_feature_batch3, 33_xgboost_gpu, 34_final_test
 ├── reports/             data-quality PDFs + build_reports.py
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 ├── archive/             superseded work kept for reference (dashboard pipeline, single EDA notebook)
@@ -59,7 +59,8 @@ python -m pip install -r requirements.txt
 4. **Features:** run `3_features/20_card_behaviour` (about 2 min, about 9 GB of RAM) after step 3; it writes
    `data/features/transactions_features.parquet`.
 5. **Modelling:** run `4_modelling/30_baseline` (about 2 min), then `31_tuning` (about 18 min), then
-   `32_feature_batch3` (about 18 min), then `33_xgboost_gpu` (about 12 min; needs an NVIDIA GPU), after step 4.
+   `32_feature_batch3` (about 18 min), then `33_xgboost_gpu` (about 12 min; needs an NVIDIA GPU),
+   then `34_final_test` (about 6 min), after step 4.
 6. **Excel view (optional):** `python tools/make_excel_extract.py` writes `data/samples/transactions_explore.xlsx`.
 
 All notebooks are saved with their outputs, so results can be read without re-running.
@@ -82,3 +83,8 @@ All notebooks are saved with their outputs, so results can be read without re-ru
   alerts, PR-AUC 0.48; at 0.1% alerts 56% of the flagged transactions are fraud.
 - **XGBoost on the GPU (M10):** same or better on every measure (PR-AUC 0.50–0.52) and 5× faster to train
   (23 s vs 119 s per model).
+- **Final test (M11):** trained on train + validation, the model catches **92.5%** of test-year fraud at 0.5% alerts
+  (2,419 of 2,616), precision 28%; at 0.1% alerts 87% of flagged transactions are fraud. **Caveat:** fraud changed
+  from mostly online to mostly abroad in Nov 2017, and the test year continues that type, which the model learned
+  from the validation year. Trained without that year it scores 76% on the test year, as on validation: for a
+  type of fraud new to the model, expect about 75%.

@@ -10,6 +10,8 @@ most suspicious transactions are flagged; also precision and PR-AUC. Decisions i
 | `31_tuning.ipynb` | more training rows, regularization, fixed number of trees, average of 3 models | M6–M8 | 66.3% of fraud caught at 0.5% alerts, PR-AUC 0.39; spread between samples about 6 fraud rows |
 | `32_feature_batch3.ipynb` | M8 setup retrained with the batch-3 features | M9 | 74.7% of fraud caught at 0.5% alerts, PR-AUC 0.48 |
 | `33_xgboost_gpu.ipynb` | XGBoost on the GPU vs the M9 model; training time | M10 | groups A / B: 1,689 / 1,668 fraud caught at 0.5% alerts (M9: 1,669 / 1,657), PR-AUC 0.52 / 0.50; 5× faster |
+| `34_final_test.ipynb` | final model (train + validation) scored once on the test year; why test beats validation | M11 | test: 92.5% of fraud caught at 0.5% alerts, PR-AUC 0.78 (train-only model: 76.3%) |
 
-Trained models are saved to `data/models/` (not tracked in git). Current best: `xgb_gpu_avg3.joblib`, three
-XGBoost models whose log-odds scores are averaged (`xgb_score` in `fraudlib/modelling.py`; M10). Shared code is in `fraudlib/modelling.py`.
+Trained models are saved to `data/models/` (not tracked in git). Final model: `final_xgb_avg3.joblib`, three
+XGBoost models trained on train + validation whose log-odds scores are averaged (`xgb_score` in
+`fraudlib/modelling.py`; M10, M11). The test split has now been used; later changes cannot be judged on it. Shared code is in `fraudlib/modelling.py`.
