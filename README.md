@@ -15,7 +15,7 @@ flowchart LR
     dec --> clean["2_cleaning<br/>10–13 per dataset<br/>14 link & finalise"]
     raw --> clean
     clean --> cleaned[("data/cleaned/<br/>cleaned tables<br/>+ cleaning log")]
-    cleaned --> feat["3_features<br/>20 card behaviour"] --> model["4_modelling<br/>30 baseline"]
+    cleaned --> feat["3_features<br/>20 card behaviour"] --> model["4_modelling<br/>30 baseline<br/>31 tuning"]
 ```
 
 | Stage | Folder | What happens | Status |
@@ -24,7 +24,7 @@ flowchart LR
 | 2. Decide | `DECISIONS.md`, `reports/` | Plain-language issue reports per dataset; each cleaning decision logged with its evidence and reasoning | ongoing |
 | 3. Clean | `2_cleaning/` | One notebook per dataset applies the decided steps; `14_link_and_finalise` carries removals across linked tables and writes `data/cleaned/`; `15_train_test_split` adds the time-based `split` column | done: transactions T1–T11, users U1–U5, cards C1–C4, user0 file excluded (Z1), split (P5) |
 | 4. Features | `3_features/` | Per-card behaviour features from past rows only; writes `data/features/` | batches 1–2 done: F1–F7 (location, velocity, first-time merchant and shop type, amount vs usual, recent spend) |
-| 5. Model | `4_modelling/` | Rule vs model on validation (test kept for the end) | baseline done: M1–M5 (59.9% of fraud caught at 0.5% alerts) |
+| 5. Model | `4_modelling/` | Rule vs model on validation (test kept for the end) | baseline M1–M5, tuning M6–M8 done: 66.3% of fraud caught at 0.5% alerts |
 
 ## Repository layout
 
@@ -32,11 +32,12 @@ flowchart LR
 ├── README.md            this file
 ├── DECISIONS.md         decision log (evidence → decision → why → where implemented)
 ├── requirements.txt
-├── fraudlib/            shared code: eda.py (paths, theme, loaders, checks), cleaning.py (log, I/O, link keys)
+├── fraudlib/            shared code: eda.py (paths, theme, loaders, checks), cleaning.py (log, I/O, link keys),
+│                        modelling.py (model inputs, sampling, fitting, measures)
 ├── 1_eda/               00_overview … 04_user0_file  (+ outputs/ checklists)
 ├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise, 15_train_test_split
 ├── 3_features/          20_card_behaviour
-├── 4_modelling/         30_baseline
+├── 4_modelling/         30_baseline, 31_tuning
 ├── reports/             data-quality PDFs + build_reports.py
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 ├── archive/             superseded work kept for reference (dashboard pipeline, single EDA notebook)
@@ -57,7 +58,7 @@ python -m pip install -r requirements.txt
    `cleaning_log.csv` go to `data/cleaned/`.
 4. **Features:** run `3_features/20_card_behaviour` (about 2 min, about 7.5 GB of RAM) after step 3; it writes
    `data/features/transactions_features.parquet`.
-5. **Modelling:** run `4_modelling/30_baseline` (about 2 min) after step 4.
+5. **Modelling:** run `4_modelling/30_baseline` (about 2 min), then `31_tuning` (about 18 min), after step 4.
 6. **Excel view (optional):** `python tools/make_excel_extract.py` writes `data/samples/transactions_explore.xlsx`.
 
 All notebooks are saved with their outputs, so results can be read without re-running.
@@ -72,5 +73,7 @@ All notebooks are saved with their outputs, so results can be read without re-ru
 - **The User0 file** is an exact copy of User 0's rows in the main file.
 - **Strongest feature so far (F3):** a card's first visit to a merchant is 12.7× as likely to be fraud (train split).
 - **Baseline (M3, M5):** flagging the 0.5% most suspicious validation transactions catches 56.8% of fraud
-  (one-line rule: 54.1%), 59.9% with the batch-2 features. Results move by up to 71 fraud rows between random
-  training samples, as much as the batch-2 gain.
+  (one-line rule: 54.1%), 59.9% with the batch-2 features.
+- **Tuned (M6–M8):** regularized trees, averaged over 3 models: 66.3% of fraud caught at 0.5% alerts, PR-AUC
+  0.39 (was 0.20); at 0.1% alerts about half of the flagged transactions are fraud. Results now vary by about 6
+  fraud rows between random training samples (was up to 91).
