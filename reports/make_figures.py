@@ -1,0 +1,143 @@
+"""Portfolio figures for the README and the summary PDF -> reports/figures/*.png
+
+Run after 4_modelling/34_final_test (needs data/cleaned, data/features and the saved models; uses the GPU for
+scoring when available). Numbers in PROGRESS are the validation results recorded in DECISIONS.md (M2-M10).
+"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import joblib
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+from fraudlib.modelling import CLEANED, INPUTS_3, MODELS, load_model_data, to_xgb, xgb_score
+
+OUT = ROOT / "reports" / "figures"
+OUT.mkdir(parents=True, exist_ok=True)
+
+# ---- style: light surface, recessive axes, text in text inks (dataviz reference palette)
+SURFACE, TEXT, TEXT2, GRID = "#ffffff", "#191919", "#666666", "#e6e6e6"
+BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
+plt.rcParams.update({
+    "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
+    "font.family": "DejaVu Sans", "font.size": 10, "text.color": TEXT,
+    "axes.edgecolor": GRID, "axes.labelcolor": TEXT2, "axes.titlesize": 13, "axes.titleweight": "bold",
+    "axes.titlelocation": "left", "axes.titlepad": 24, "axes.titlecolor": TEXT, "axes.spines.top": False, "axes.spines.right": False,
+    "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "axes.axisbelow": True,
+    "xtick.color": TEXT2, "ytick.color": TEXT2, "xtick.major.size": 0, "ytick.major.size": 0,
+    "legend.frameon": False,
+})
+
+
+def subtitle(ax, text):
+    ax.text(0, 1.015, text, transform=ax.transAxes, color=TEXT2, fontsize=9.5, va="bottom")
+
+
+def save(fig, name):
+    fig.savefig(OUT / name, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+    print("->", (OUT / name).relative_to(ROOT))
+
+
+# ---- 1. progress across stages (validation, recorded results)
+PROGRESS = [  # (stage, % of validation fraud caught at 0.5% alerts, decision)
+    ("Random guess", 0.6, "M1"), ("One-line rule", 54.1, "M2"), ("First model", 56.8, "M3"),
+    ("+ feature batch 2", 59.9, "M5"), ("Tuned, average of 3", 66.3, "M8"),
+    ("+ feature batch 3", 74.7, "M9"), ("XGBoost on GPU", 75.2, "M10"),
+]
+fig, ax = plt.subplots(figsize=(8, 4.2))
+names, vals = [p[0] for p in PROGRESS][::-1], [p[1] for p in PROGRESS][::-1]
+bars = ax.barh(names, vals, color=BLUE, height=0.55)
+for b, v in zip(bars, vals):
+    ax.text(v + 1, b.get_y() + b.get_height() / 2, f"{v:.1f}%", va="center", color=TEXT, fontsize=9.5)
+ax.set_xlim(0, 100)
+ax.set_xlabel("% of fraud caught when 0.5% of transactions are flagged")
+ax.grid(axis="y", visible=False)
+ax.set_title("Each step caught more fraud")
+subtitle(ax, "Validation year (Nov 2017 – Oct 2018, 2,217 fraud cases)")
+save(fig, "1_progress.png")
+
+# ---- data for figures 2-4
+X, y, split = load_model_data(("train", "validation", "test"))
+is_te = split == "test"
+Xg = to_xgb(X[INPUTS_3][is_te])
+y_te = y[is_te]
+del X
+final = joblib.load(MODELS / "final_xgb_avg3.joblib")
+scores = {"Final model (trained to Oct 2018)": xgb_score(final, Xg),
+          "Same model without the latest year (trained to Oct 2017)": xgb_score(joblib.load(MODELS / "xgb_gpu_avg3.joblib"), Xg)}
+
+# ---- 2. fraud caught vs alert volume on the test year
+vol = np.array([0.05, 0.1, 0.25, 0.5, 1, 2, 5])
+fig, ax = plt.subplots(figsize=(8, 4.6))
+for (name, s), color in zip(scores.items(), [BLUE, ORANGE]):
+    order = np.argsort(-s)
+    caught = [100 * y_te[order[:int(np.ceil(v / 100 * len(s)))]].sum() / y_te.sum() for v in vol]
+    ax.plot(vol, caught, color=color, linewidth=2, marker="o", markersize=5, label=name)
+    i = list(vol).index(0.5)
+    ax.annotate(f"{caught[i]:.1f}%", (vol[i], caught[i]), textcoords="offset points",
+                xytext=(8, -14 if color == ORANGE else 6), color=TEXT, fontsize=9.5, fontweight="bold")
+ax.axvline(0.5, color=TEXT2, linewidth=1, linestyle=(0, (3, 3)))
+ax.text(0.52, 3, "0.5% of transactions flagged", color=TEXT2, fontsize=8.5)
+ax.set_xscale("log")
+ax.set_xticks(vol, [f"{v:g}%" for v in vol])
+ax.set_ylim(0, 100)
+ax.set_xlabel("Share of test transactions flagged for review (log scale)")
+ax.set_ylabel("% of fraud caught")
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=1, fontsize=9)
+ax.set_title("Final test: 92.5% of fraud caught at 0.5% alerts")
+subtitle(ax, f"Test year (Nov 2018 – Oct 2019, {y_te.sum():,} fraud cases), never used before this run")
+save(fig, "2_test_curve.png")
+
+# ---- 3. fraud type by year (channel of fraud transactions)
+t = pd.read_parquet(CLEANED / "transactions.parquet", columns=["timestamp", "channel", "is_fraud"])
+t = t[t["is_fraud"] == 1]
+t["year"] = t["timestamp"].dt.year
+share = pd.crosstab(t["year"], t["channel"], normalize="index").loc[2008:] * 100
+counts = t["year"].value_counts().sort_index().loc[2008:]
+cols = [("online", "Online", BLUE), ("in_person_us", "In person, US", ORANGE), ("in_person_foreign", "In person, abroad", AQUA)]
+fig, ax = plt.subplots(figsize=(8.5, 4.4))
+bottom = np.zeros(len(share))
+for key, label, color in cols:
+    ax.bar(share.index, share[key], bottom=bottom, color=color, width=0.75, label=label, edgecolor=SURFACE, linewidth=1.5)
+    bottom += share[key].to_numpy()
+for x, n in counts.items():
+    ax.text(x, 101.5, f"{n:,}", ha="center", va="bottom", color=TEXT2, fontsize=7.5)
+ax.set_ylim(0, 108)
+ax.set_xticks(share.index, [str(v) for v in share.index], rotation=0, fontsize=8.5)
+ax.set_ylabel("% of fraud transactions")
+ax.grid(axis="x", visible=False)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3, fontsize=9)
+ax.set_title("Fraud switched from online to abroad in late 2017")
+subtitle(ax, "Channel of fraud transactions per year (on top: fraud cases that year; 2019 up to 27 Oct)")
+save(fig, "3_fraud_type_shift.png")
+
+# ---- 4. what the final model relies on (XGBoost gain, averaged over the 3 models)
+NAMES = {
+    "MCC": "Shop type (MCC)", "channel": "Channel (online / US / abroad)", "amount": "Amount",
+    "distance_from_home_km": "Distance from home", "first_time_merchant": "First visit to merchant",
+    "hour_share": "Unusual hour for this card", "hour": "Hour of day", "amount_vs_usual": "Amount vs card's usual",
+    "first_time_mcc": "First use of shop type", "secs_since_prev_tx": "Time since previous transaction",
+    "spend_24h_vs_usual": "24 h spend vs usual", "spend_24h": "Spend in last 24 h", "spend_1h": "Spend in last hour",
+    "outside_home_state": "Outside home state", "tx_count_24h": "Transactions in last 24 h",
+    "errors_24h": "Errors in last 24 h", "credential_errors_24h": "Card-detail errors in last 24 h",
+    "has_chip": "Card has chip",
+}
+gain = pd.DataFrame([m.get_score(importance_type="total_gain") for m in final]).fillna(0).mean()
+gain = (100 * gain / gain.sum()).sort_values(ascending=False).head(12)[::-1]
+fig, ax = plt.subplots(figsize=(8, 4.8))
+bars = ax.barh([NAMES.get(c, c.replace("_", " ")) for c in gain.index], gain.to_numpy(), color=BLUE, height=0.55)
+for b, v in zip(bars, gain.to_numpy()):
+    ax.text(v + 0.5, b.get_y() + b.get_height() / 2, f"{v:.1f}%", va="center", color=TEXT, fontsize=9)
+ax.set_xlabel("Share of the model's total gain (%)")
+ax.grid(axis="y", visible=False)
+ax.set_title("What the final model relies on")
+subtitle(ax, "Top 12 of 25 inputs. Shop type and channel carry most weight; 9 of the 12 are features built here (F1–F10)")
+save(fig, "4_feature_importance.png")
