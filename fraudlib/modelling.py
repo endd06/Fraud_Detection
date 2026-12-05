@@ -78,3 +78,28 @@ def fit_avg(X, y, is_tr, seeds):
 def avg_score(models, X):
     """Average of the models' log-odds scores (decision_function), as in M8."""
     return np.mean([m.decision_function(X) for m in models], axis=0)
+
+
+# ---- XGBoost on the GPU (M10)
+XGB_PARAMS = dict(objective="binary:logistic", tree_method="hist", device="cuda", learning_rate=0.1, reg_lambda=1.0)
+
+
+def to_xgb(X):
+    """XGBoost needs integer-coded categories."""
+    cats = [c for c in CATEGORICAL if c in X.columns]
+    return X.astype({c: "int16" for c in cats}).astype({c: "category" for c in cats})
+
+
+def fit_xgb(X, y, idx, seed, n_trees, **params):
+    """One XGBoost model on the rows `idx` (X already converted with to_xgb)."""
+    import xgboost as xgb
+    d = xgb.DMatrix(X.iloc[idx], label=y[idx], enable_categorical=True)
+    return xgb.train(XGB_PARAMS | {"seed": seed} | params, d, num_boost_round=n_trees)
+
+
+def xgb_score(models, X, n_trees=None):
+    """Average log-odds score of XGBoost models (optionally using only the first n_trees of each)."""
+    import xgboost as xgb
+    d = xgb.DMatrix(X, enable_categorical=True)
+    rng = (0, n_trees) if n_trees else (0, 0)
+    return np.mean([m.predict(d, iteration_range=rng, output_margin=True) for m in models], axis=0)
