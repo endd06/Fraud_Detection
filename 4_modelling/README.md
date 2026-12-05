@@ -9,6 +9,7 @@ most suspicious transactions are flagged; also precision and PR-AUC. Decisions i
 | `30_baseline.ipynb` | random score, one-line rule, first gradient-boosted model, input importance | M1–M5 | rule 54.1%, model 56.8%, with batch-2 features 59.9% of fraud caught at 0.5% alerts |
 | `31_tuning.ipynb` | more training rows, regularization, fixed number of trees, average of 3 models | M6–M8 | 66.3% of fraud caught at 0.5% alerts, PR-AUC 0.39; spread between samples about 6 fraud rows |
 | `32_feature_batch3.ipynb` | M8 setup retrained with the batch-3 features | M9 | 74.7% of fraud caught at 0.5% alerts, PR-AUC 0.48 |
+| `33_xgboost_gpu.ipynb` | XGBoost on the GPU vs the M9 model; training time | M10 | groups A / B: 1,689 / 1,668 fraud caught at 0.5% alerts (M9: 1,669 / 1,657), PR-AUC 0.52 / 0.50; 5× faster |
 
-Trained models are saved to `data/models/` (not tracked in git). Current best: `tuned_hgb_avg3_batch3.joblib`,
-three models whose `decision_function` scores are averaged (M8, M9). Shared code is in `fraudlib/modelling.py`.
+Trained models are saved to `data/models/` (not tracked in git). Current best: `xgb_gpu_avg3.joblib`, three
+XGBoost models whose log-odds scores are averaged (`xgb_score` in `fraudlib/modelling.py`; M10). Shared code is in `fraudlib/modelling.py`.
