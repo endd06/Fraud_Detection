@@ -21,6 +21,19 @@ BATCH4 = ["yearly_income", "per_capita_income_zipcode", "total_debt", "debt_to_i
 INPUTS_3 = INPUTS_2 + BATCH3                                                  # with batch-3 features (M9)
 INPUTS_4 = INPUTS_3 + BATCH4                                                  # with customer and card data (M12)
 CATEGORICAL = ["channel", "MCC", "card_type", "card_brand", "use_chip"]
+INPUT_NAMES = {  # plain-English labels for charts and explanations
+    "MCC": "Shop type (MCC)", "channel": "Channel (online / US / abroad)", "amount": "Amount",
+    "distance_from_home_km": "Distance from home", "first_time_merchant": "First visit to merchant",
+    "hour_share": "Unusual hour for this card", "hour": "Hour of day", "amount_vs_usual": "Amount vs card's usual",
+    "first_time_mcc": "First use of shop type", "secs_since_prev_tx": "Time since previous transaction",
+    "spend_24h_vs_usual": "24 h spend vs usual", "spend_24h": "Spend in last 24 h", "spend_1h": "Spend in last hour",
+    "outside_home_state": "Outside home state", "tx_count_24h": "Transactions in last 24 h",
+    "errors_24h": "Errors in last 24 h", "credential_errors_24h": "Card-detail errors in last 24 h",
+    "has_chip": "Card has chip", "error_insufficient_balance": "Error: insufficient balance",
+    "error_bad_pin": "Error: bad PIN", "error_technical_glitch": "Error: technical glitch",
+    "error_bad_card_number": "Error: bad card number", "error_bad_cvv": "Error: bad CVV",
+    "error_bad_expiration": "Error: bad expiration", "error_bad_zipcode": "Error: bad ZIP code",
+}
 BUDGET = 0.005                                                                # main measure (M1): top 0.5% flagged
 NORMAL_SHARE = 0.20                                                           # share of normal train rows (M6)
 TUNED = dict(learning_rate=0.1, early_stopping=False, min_samples_leaf=500, l2_regularization=1.0,
