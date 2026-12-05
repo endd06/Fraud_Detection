@@ -16,8 +16,11 @@ BATCH2 = ["first_time_mcc", "distance_from_home_km", "spend_1h", "spend_24h"]
 BATCH3 = ["errors_24h", "credential_errors_24h", "hour", "hour_share", "spend_24h_vs_usual"]
 INPUTS_1 = BATCH1 + ["amount"] + ERRORS + ["channel", "MCC", "has_chip"]      # first model (M3)
 INPUTS_2 = INPUTS_1 + BATCH2                                                  # with batch-2 features (M5)
+BATCH4 = ["yearly_income", "per_capita_income_zipcode", "total_debt", "debt_to_income", "fico_score", "num_credit_cards",
+          "card_type", "card_brand", "credit_limit", "card_age_months", "amount_vs_credit_limit", "use_chip"]
 INPUTS_3 = INPUTS_2 + BATCH3                                                  # with batch-3 features (M9)
-CATEGORICAL = ["channel", "MCC"]
+INPUTS_4 = INPUTS_3 + BATCH4                                                  # with customer and card data (M12)
+CATEGORICAL = ["channel", "MCC", "card_type", "card_brand", "use_chip"]
 BUDGET = 0.005                                                                # main measure (M1): top 0.5% flagged
 NORMAL_SHARE = 0.20                                                           # share of normal train rows (M6)
 TUNED = dict(learning_rate=0.1, early_stopping=False, min_samples_leaf=500, l2_regularization=1.0,
@@ -43,7 +46,7 @@ def load_model_data(splits=("train", "validation")):
 
     keep = feat["split"].isin(list(splits)).to_numpy()
     cards = load_table("cards", final=True).set_index(["User", "CARD INDEX"])["has_chip"]
-    batches = [c for c in BATCH1 + BATCH2 + BATCH3 if c in feat.columns]
+    batches = [c for c in BATCH1 + BATCH2 + BATCH3 + BATCH4 if c in feat.columns]
     X = pd.concat([feat.loc[keep, batches].reset_index(drop=True),
                    tx.loc[keep, ["amount"] + ERRORS].reset_index(drop=True)], axis=1)
     X["channel"] = pd.Categorical(tx.loc[keep, "channel"], categories=channels).codes
@@ -64,7 +67,7 @@ def sample_train(y, is_tr, seed, normal_share):
 
 def fit_hgb(X, y, idx, seed, **params):
     """Gradient-boosted trees as in M3; `params` override the M3 settings."""
-    settings = dict(categorical_features=CATEGORICAL, early_stopping=True, validation_fraction=0.1,
+    settings = dict(categorical_features=[c for c in CATEGORICAL if c in X.columns], early_stopping=True, validation_fraction=0.1,
                     n_iter_no_change=20, max_iter=500, random_state=seed)
     settings.update(params)
     return HistGradientBoostingClassifier(**settings).fit(X.iloc[idx], y[idx])
@@ -100,10 +103,12 @@ def to_xgb(X):
     return X.astype({c: "int16" for c in cats}).astype({c: "category" for c in cats})
 
 
-def fit_xgb(X, y, idx, seed, n_trees, **params):
-    """One XGBoost model on the rows `idx` (X already converted with to_xgb)."""
+def fit_xgb(X, y, idx, seed, n_trees, quantile=False, **params):
+    """One XGBoost model on the rows `idx` (X already converted with to_xgb). quantile=True builds a compressed
+    QuantileDMatrix (needed to fit all ~20M train rows in GPU memory)."""
     import xgboost as xgb
-    d = xgb.DMatrix(X.iloc[idx], label=y[idx], enable_categorical=True)
+    make = xgb.QuantileDMatrix if quantile else xgb.DMatrix
+    d = make(X.iloc[idx], label=y[idx], enable_categorical=True)
     return xgb.train(XGB_PARAMS | {"seed": seed} | params, d, num_boost_round=n_trees)
 
 
