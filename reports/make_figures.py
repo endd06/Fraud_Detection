@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from fraudlib.modelling import CLEANED, INPUTS_3, MODELS, load_model_data, to_xgb, xgb_score
+from fraudlib.modelling import CLEANED, INPUT_NAMES, INPUTS_3, MODELS, load_model_data, to_xgb, xgb_score
 
 OUT = ROOT / "reports" / "figures"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -119,28 +119,41 @@ ax.set_title("Fraud switched from online to abroad in late 2017")
 subtitle(ax, "Channel of fraud transactions per year (on top: fraud cases that year; 2019 up to 27 Oct)")
 save(fig, "3_fraud_type_shift.png")
 
-# ---- 4. what the final model relies on (XGBoost gain, averaged over the 3 models)
-NAMES = {
-    "MCC": "Shop type (MCC)", "channel": "Channel (online / US / abroad)", "amount": "Amount",
-    "distance_from_home_km": "Distance from home", "first_time_merchant": "First visit to merchant",
-    "hour_share": "Unusual hour for this card", "hour": "Hour of day", "amount_vs_usual": "Amount vs card's usual",
-    "first_time_mcc": "First use of shop type", "secs_since_prev_tx": "Time since previous transaction",
-    "spend_24h_vs_usual": "24 h spend vs usual", "spend_24h": "Spend in last 24 h", "spend_1h": "Spend in last hour",
-    "outside_home_state": "Outside home state", "tx_count_24h": "Transactions in last 24 h",
-    "errors_24h": "Errors in last 24 h", "credential_errors_24h": "Card-detail errors in last 24 h",
-    "has_chip": "Card has chip",
-}
-gain = pd.DataFrame([m.get_score(importance_type="total_gain") for m in final]).fillna(0).mean()
-gain = (100 * gain / gain.sum()).sort_values(ascending=False).head(12)[::-1]
+# ---- 4. what the final model relies on (SHAP, 4_modelling/38_explanations)
+imp = pd.read_csv(ROOT / "4_modelling" / "outputs" / "shap_importance.csv").head(12)[::-1]
 fig, ax = plt.subplots(figsize=(8, 4.8))
-bars = ax.barh([NAMES.get(c, c.replace("_", " ")) for c in gain.index], gain.to_numpy(), color=BLUE, height=0.55)
-for b, v in zip(bars, gain.to_numpy()):
-    ax.text(v + 0.5, b.get_y() + b.get_height() / 2, f"{v:.1f}%", va="center", color=TEXT, fontsize=9)
-ax.set_xlabel("Share of the model's total gain (%)")
+bars = ax.barh(imp["input"], imp["mean |contribution|"], color=BLUE, height=0.55)
+for b, v in zip(bars, imp["mean |contribution|"]):
+    ax.text(v + 0.02, b.get_y() + b.get_height() / 2, f"{v:.2f}", va="center", color=TEXT, fontsize=9)
+ax.set_xlabel("Average size of the input's push on the score (SHAP, log-odds)")
 ax.grid(axis="y", visible=False)
 ax.set_title("What the final model relies on")
-subtitle(ax, "Top 12 of 25 inputs. Shop type and channel carry most weight; 9 of the 12 are features built here (F1–F10)")
+subtitle(ax, "Top 12 of 25 inputs on the test year; 9 of the 12 are card-history features built here (F1–F10)")
 save(fig, "4_feature_importance.png")
+
+# ---- 7. three test-year transactions explained (SHAP, 4_modelling/38_explanations)
+RED = "#ec4647"
+ex = pd.read_csv(ROOT / "4_modelling" / "outputs" / "shap_examples.csv", keep_default_na=False)
+names = ["Caught fraud", "Missed fraud", "False alarm"]
+fig, axes = plt.subplots(3, 1, figsize=(8, 9.6), sharex=True)
+for ax, name in zip(axes, names):
+    e = ex[ex["example"] == name].iloc[::-1]
+    labels = [f"{i}  =  {v}" if v != "" else i for i, v in zip(e["input"], e["value"])]
+    vals = e["contribution"].to_numpy()
+    ax.barh(labels, vals, color=[RED if v > 0 else BLUE for v in vals], height=0.6)
+    for yi, v in enumerate(vals):
+        ax.text(v + (0.12 if v > 0 else -0.12), yi, f"{v:+.2f}", va="center", ha="left" if v > 0 else "right",
+                color=TEXT, fontsize=8.5)
+    ax.axvline(0, color=TEXT2, linewidth=0.8)
+    ax.grid(axis="y", visible=False)
+    ax.tick_params(axis="y", labelsize=8.5)
+    ax.set_title(name, fontsize=11, pad=18)
+    subtitle(ax, e["description"].iloc[0])
+axes[-1].set_xlabel("Push on the score (SHAP, log-odds): red = towards fraud, blue = away from fraud")
+axes[-1].set_xlim(-9, 10)
+fig.suptitle("Why the model flagged (or missed) a transaction", x=0.02, ha="left", fontsize=13, fontweight="bold", color=TEXT)
+fig.tight_layout()
+save(fig, "7_example_explanations.png")
 
 # ---- 5. walk-forward: each year scored by a model trained on all earlier years (4_modelling/36_walk_forward)
 wf = pd.read_csv(ROOT / "4_modelling" / "outputs" / "walk_forward_all_years.csv")

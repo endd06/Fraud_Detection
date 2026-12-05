@@ -3,7 +3,7 @@
 An end-to-end fraud-detection project on **24.4 million card transactions** (IBM synthetic data, 1991–2020): exploratory
 analysis, cleaning, behavioural feature engineering, and a gradient-boosted model trained on the GPU, evaluated
 once on a year of data it had never seen. Every step that changes the data or the model is recorded with its
-evidence in a [decision log](DECISIONS.md) (56 decisions).
+evidence in a [decision log](DECISIONS.md) (57 decisions).
 
 > **Result:** flagging the **0.5%** most suspicious transactions of the held-out test year catches **92.5% of all
 > fraud** (2,419 of 2,616 cases). At 0.1% alerts, **87%** of the flagged transactions are fraud.
@@ -27,7 +27,7 @@ top 0.5% most suspicious transactions are flagged**, plus precision and PR-AUC.
 | **2. Clean** | 25 decisions: proper types, a channel column (online / in person in the US / abroad), ISO country codes, error flags, privacy (names, card numbers and CVVs dropped). **No rows removed**; removals would cascade users → cards → transactions | [`2_cleaning/`](2_cleaning) |
 | **3. Split by time** | Train to Oct 2017 · validation Nov 2017 – Oct 2018 · test Nov 2018 – Oct 2019 · transactions after the last fraud label (27 Oct 2019) held out as unlabelled. Fraud comes in bursts, so a random split would overstate results | `15_train_test_split` |
 | **4. Features** | 13 decisions. Behaviour features built **only from the card's earlier transactions** (checked against a brute-force re-implementation): first visit to a merchant or shop type, amount and 24-hour spend vs the card's usual, distance from home, time since the previous transaction, unusual hour for the card, recent failed attempts. Customer and card data (income, credit score, card type, credit limit, chip use) without protected characteristics or information from after the transaction | [`3_features/`](3_features) |
-| **5. Model** | One-line rule baseline → gradient-boosted trees → tuning for **stability** (results varied by up to 91 fraud cases between random training samples; now about 6) → XGBoost on the GPU (5× faster) → one final test → customer and card data and all 20M training rows tested (no gain) → walk-forward evaluation over 12 years → comparison with 5 other model families | [`4_modelling/`](4_modelling) |
+| **5. Model** | One-line rule baseline → gradient-boosted trees → tuning for **stability** (results varied by up to 91 fraud cases between random training samples; now about 6) → XGBoost on the GPU (5× faster) → one final test → customer and card data and all 20M training rows tested (no gain) → walk-forward evaluation over 12 years → comparison with 5 other model families → per-transaction explanations (SHAP) | [`4_modelling/`](4_modelling) |
 
 ## Results
 
@@ -97,9 +97,27 @@ grows with the calendar and acts as a stand-in for time. Both were left out
 
 ![Input importance of the final model](reports/figures/4_feature_importance.png)
 
-Shop type and channel carry most of the weight. Most of the remaining inputs are behavioural features built in this
-project: a first visit to a merchant, spend in the last 24 hours compared with the card's usual, time since the
-previous transaction, and unusual hours for the card.
+Measured with SHAP values ([`38_explanations`](4_modelling/38_explanations.ipynb)): each score is split into one
+push per input, and the pushes add up exactly to the score. Shop type matters most, then distance from home (an
+empty distance means online or abroad), an unusual hour for the card, channel, a first visit to the merchant and the
+hour. The error flags push close to zero.
+
+### Why a transaction was flagged
+
+The same method explains single decisions. Three test-year transactions, chosen by a fixed rule:
+
+![Three transactions explained](reports/figures/7_example_explanations.png)
+
+- **Caught fraud:** a first visit to a discount store (shop type 5310) in Rome; shop type and "abroad" push it
+  into the top 0.08%.
+- **Missed fraud:** $14.06 at a fast-food restaurant (5814) in Rome; abroad and an unusual hour push up, but the small
+  amount and a familiar kind of shop keep it just outside the 0.5% alert budget (top 0.9%).
+- **False alarm:** a jewellery shop (5094) in Lisbon at 3.5× the card's usual daily spend; it looks exactly like the
+  fraud of that year. A reviewer would see why it was flagged and could clear it quickly.
+
+The "all other inputs + baseline" bar is mostly the baseline: fraud is rare, so every score starts far below the
+alert level. The contributions were computed on the CPU: on the GPU they did not add up to the score (gaps up to
+2.8), which an automatic check caught.
 
 ## Limitations and next steps
 
@@ -133,7 +151,7 @@ flowchart LR
 ├── 3_features/          20_card_behaviour
 ├── 4_modelling/         30_baseline, 31_tuning, 32_feature_batch3, 33_xgboost_gpu, 34_final_test,
 │                        35_customer_card_data, 36_walk_forward,
-│                        37_model_comparison
+│                        37_model_comparison, 38_explanations
 ├── reports/             data-quality PDFs, project summary, figures/ (+ the scripts that build them)
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 └── data/                raw CSVs and all generated data (not tracked in git)
@@ -160,7 +178,7 @@ Download the dataset (see below) into `data/`, then run in order:
 5. **Modelling:** `4_modelling/30_baseline` (about 2 min), `31_tuning` (about 18 min), `32_feature_batch3` (about
    18 min), `33_xgboost_gpu` (about 12 min), `34_final_test` (about 6 min), `35_customer_card_data` (about 18 min,
    about 14 GB of RAM), `36_walk_forward` (about 14 min),
-   `37_model_comparison` (about 16 min).
+   `37_model_comparison` (about 16 min), `38_explanations` (about 2 min).
 6. **Figures and summary:** `python reports/make_figures.py`, then `python reports/build_summary.py`.
 
 ## Data
