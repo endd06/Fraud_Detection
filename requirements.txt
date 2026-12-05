@@ -12,5 +12,3 @@ pgeocode>=0.5       # US ZIP -> coordinates (GeoNames) for map hotspots
 geonamescache>=2    # foreign city -> coordinates (GeoNames) for map hotspots
 scikit-learn>=1.4     # 4_modelling
 xgboost>=3.0          # 4_modelling (M10; GPU training needs an NVIDIA GPU, CUDA build of the wheel)
-# not used by the current notebooks: archived dashboard pipeline (archive/)
-statsmodels>=0.14.2

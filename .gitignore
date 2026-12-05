@@ -14,5 +14,3 @@ data/
 # Office lock files (e.g. while an .xlsx is open in Excel)
 ~$*
 
-# Archived dashboard artifacts are data (incl. a transaction sample), not code
-archive/dashboard_pipeline/artifacts/

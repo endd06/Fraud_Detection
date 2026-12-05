@@ -40,7 +40,6 @@ flowchart LR
 ├── 4_modelling/         30_baseline, 31_tuning, 32_feature_batch3, 33_xgboost_gpu, 34_final_test
 ├── reports/             data-quality PDFs + build_reports.py
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
-├── archive/             superseded work kept for reference (dashboard pipeline, single EDA notebook)
 └── data/                raw CSVs, cleaned/, features/, models/, samples/  (not tracked in git)
 ```
 
