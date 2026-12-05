@@ -64,7 +64,7 @@ kpi_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), TINT), ("LINEAFT
                                ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
 
 half = (W - 6 * mm) / 2
-fig_w = half * 0.86
+fig_w = half * 0.8
 figs = Table([[figure("2_test_curve.png", fig_w), figure("3_fraud_type_shift.png", fig_w)]], colWidths=[half + 3 * mm] * 2)
 figs2 = Table([[figure("5_walk_forward.png", fig_w), figure("4_feature_importance.png", fig_w)]], colWidths=[half + 3 * mm] * 2)
 for f in (figs, figs2):
@@ -90,9 +90,9 @@ story = [
         "merchant, 24-hour spend vs the card's usual, distance from home, unusual hour for the card.",
         "<b>Modelling (17 decisions):</b> rule baseline → gradient-boosted trees → stability fixes (spread between "
         "random training samples cut from 91 to about 6 fraud cases) → XGBoost on the GPU (5× faster) → one final test. "
-        "Customer/card data and all 20M training rows were tested and added nothing; swipe-vs-chip even hurt, because "
-        "its link to fraud reversed after 2017. Walk-forward evaluation over 12 years confirms the result; XGBoost beats LightGBM, a neural network, random "
-        "forest, logistic regression and an unsupervised Isolation Forest in all 12 years.",
+        "Customer/card data and all 20M rows added nothing (swipe-vs-chip even hurt: its link to fraud reversed "
+        "after 2017). Over 12 walk-forward years XGBoost beats LightGBM, a neural network, random forest, logistic "
+        "regression and an unsupervised Isolation Forest every year.",
     ]),
     p("Results and the caveat", "h"),
     figs,
