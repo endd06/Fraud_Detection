@@ -3,12 +3,14 @@
 An end-to-end fraud-detection project on **24.4 million card transactions** (IBM synthetic data, 1991–2020): exploratory
 analysis, cleaning, behavioural feature engineering, and a gradient-boosted model trained on the GPU, evaluated
 once on a year of data it had never seen. Every step that changes the data or the model is recorded with its
-evidence in a [decision log](DECISIONS.md) (57 decisions).
+evidence in a [decision log](DECISIONS.md) (59 decisions).
 
 > **Result:** flagging the **0.5%** most suspicious transactions of the held-out test year catches **92.5% of all
 > fraud** (2,419 of 2,616 cases). At 0.1% alerts, **87%** of the flagged transactions are fraud.
 > Tested the same way on each of the 12 years 2008–2019 (walk-forward), it catches a median **92%**, and
 > 72–76% in the years when fraud changes (see [the caveat](#the-caveat-fraud-changes-over-time)).
+> In money: with cards blocked at the first caught fraud, **98.5% of fraud dollars** are stopped, and choosing the
+> alert level by cost halves the yearly bill (reviews plus lost fraud) compared with a fixed 0.5%.
 
 ![Fraud caught vs share of transactions flagged, test year](reports/figures/2_test_curve.png)
 
@@ -119,15 +121,35 @@ The "all other inputs + baseline" bar is mostly the baseline: fraud is rare, so 
 alert level. The contributions were computed on the CPU: on the GPU they did not add up to the score (gaps up to
 2.8), which an automatic check caught.
 
+### In dollars: what the model saves
+
+Counting transactions treats a $2 test charge like a $500 purchase, so the test year is also measured in money
+([`39_business_impact`](4_modelling/39_business_impact.ipynb)). Assumed handling: a flagged fraud transaction is
+declined and the card blocked; a reviewer clears false alarms at **$5 per alert**.
+
+- At 0.5% alerts (23 per day) the model catches **94.9% of fraud dollars**: the fraud it misses is small (median
+  $19.60 vs $37.51).
+- Fraud comes in bursts (a median 9 transactions over 12 days per card). Blocking the card at the first caught fraud
+  stops **98.5%** of the year's $222,129 of fraud. Speed matters: if the block only happens after 1 hour it is
+  84.5%, after 24 hours 76.5%.
+- **Choosing the alert level by cost.** Beyond about 0.2%, extra alerts mostly find cards that are already blocked,
+  so reviews cost more than they save. Choosing the cheapest level on the validation year gives **0.16%**. On the
+  test year that costs **$23,104** in total (reviews plus lost fraud), against $46,004 at a fixed 0.5% and
+  $222,129 with no model. The best level in hindsight would have cost $22,772.
+
+![Total cost by alert level, test year](reports/figures/8_business_impact.png)
+
+The chosen level depends on the review cost: 0.40% at $1 per review, 0.10% at $10, 0.063% at $25. For every review
+cost tried, the level chosen on the previous year costs 1.5–11% more than the best level in hindsight.
+
 ## Limitations and next steps
 
 - **Synthetic data.** The patterns (for example the sharp 2017 switch) come from a generator. They show the method
   working, not real-world fraud rates.
 - **Drift.** A check that warns when the mix of fraud types shifts, plus regular retraining, would be the first
   addition for real use.
-- **Alert level.** 0.5% is a fixed budget. Choosing it from the cost of a missed fraud vs. a review would be
-  the next modelling step.
-- **Explanations.** Per-transaction explanations (why *this* transaction was flagged) would help reviewers.
+- **Costs.** The dollar figures leave out the customer's inconvenience from a blocked card or a false alarm, and
+  chargeback fees. Total fraud is small ($222,129 in the test year) because the data covers only 2,000 customers.
 
 ## Workflow and repository
 
@@ -151,7 +173,7 @@ flowchart LR
 ├── 3_features/          20_card_behaviour
 ├── 4_modelling/         30_baseline, 31_tuning, 32_feature_batch3, 33_xgboost_gpu, 34_final_test,
 │                        35_customer_card_data, 36_walk_forward,
-│                        37_model_comparison, 38_explanations
+│                        37_model_comparison, 38_explanations, 39_business_impact
 ├── reports/             data-quality PDFs, project summary, figures/ (+ the scripts that build them)
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 └── data/                raw CSVs and all generated data (not tracked in git)
@@ -178,7 +200,7 @@ Download the dataset (see below) into `data/`, then run in order:
 5. **Modelling:** `4_modelling/30_baseline` (about 2 min), `31_tuning` (about 18 min), `32_feature_batch3` (about
    18 min), `33_xgboost_gpu` (about 12 min), `34_final_test` (about 6 min), `35_customer_card_data` (about 18 min,
    about 14 GB of RAM), `36_walk_forward` (about 14 min),
-   `37_model_comparison` (about 16 min), `38_explanations` (about 2 min).
+   `37_model_comparison` (about 16 min), `38_explanations` (about 2 min), `39_business_impact` (under 1 min).
 6. **Figures and summary:** `python reports/make_figures.py`, then `python reports/build_summary.py`.
 
 ## Data
