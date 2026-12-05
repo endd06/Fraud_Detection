@@ -13,10 +13,15 @@ ERRORS = ["error_insufficient_balance", "error_bad_pin", "error_technical_glitch
           "error_bad_cvv", "error_bad_expiration", "error_bad_zipcode"]
 BATCH1 = ["outside_home_state", "secs_since_prev_tx", "tx_count_24h", "first_time_merchant", "amount_vs_usual"]
 BATCH2 = ["first_time_mcc", "distance_from_home_km", "spend_1h", "spend_24h"]
+BATCH3 = ["errors_24h", "credential_errors_24h", "hour", "hour_share", "spend_24h_vs_usual"]
 INPUTS_1 = BATCH1 + ["amount"] + ERRORS + ["channel", "MCC", "has_chip"]      # first model (M3)
 INPUTS_2 = INPUTS_1 + BATCH2                                                  # with batch-2 features (M5)
+INPUTS_3 = INPUTS_2 + BATCH3                                                  # with batch-3 features (M9)
 CATEGORICAL = ["channel", "MCC"]
 BUDGET = 0.005                                                                # main measure (M1): top 0.5% flagged
+NORMAL_SHARE = 0.20                                                           # share of normal train rows (M6)
+TUNED = dict(learning_rate=0.1, early_stopping=False, min_samples_leaf=500, l2_regularization=1.0,
+             max_iter=800)                                                    # settings from M7
 
 
 def load_model_data():
@@ -28,7 +33,8 @@ def load_model_data():
 
     keep = feat["split"].isin(["train", "validation"]).to_numpy()
     cards = load_table("cards", final=True).set_index(["User", "CARD INDEX"])["has_chip"]
-    X = pd.concat([feat.loc[keep, BATCH1 + BATCH2].reset_index(drop=True),
+    batches = [c for c in BATCH1 + BATCH2 + BATCH3 if c in feat.columns]
+    X = pd.concat([feat.loc[keep, batches].reset_index(drop=True),
                    tx.loc[keep, ["amount"] + ERRORS].reset_index(drop=True)], axis=1)
     X["channel"] = tx.loc[keep, "channel"].cat.codes.to_numpy()
     X["MCC"] = pd.Categorical(tx.loc[keep, "MCC"]).codes
@@ -62,3 +68,13 @@ def caught_at(y, score, budget=BUDGET):
 
 def pr_auc(y, score):
     return average_precision_score(y, score)
+
+
+def fit_avg(X, y, is_tr, seeds):
+    """The M8 model: one tuned model per seed, each on its own random sample; score with avg_score."""
+    return [fit_hgb(X, y, sample_train(y, is_tr, seed, NORMAL_SHARE), seed, **TUNED) for seed in seeds]
+
+
+def avg_score(models, X):
+    """Average of the models' log-odds scores (decision_function), as in M8."""
+    return np.mean([m.decision_function(X) for m in models], axis=0)
