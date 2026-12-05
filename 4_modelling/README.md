@@ -11,6 +11,7 @@ most suspicious transactions are flagged; also precision and PR-AUC. Decisions i
 | `32_feature_batch3.ipynb` | M8 setup retrained with the batch-3 features | M9 | 74.7% of fraud caught at 0.5% alerts, PR-AUC 0.48 |
 | `33_xgboost_gpu.ipynb` | XGBoost on the GPU vs the M9 model; training time | M10 | groups A / B: 1,689 / 1,668 fraud caught at 0.5% alerts (M9: 1,669 / 1,657), PR-AUC 0.52 / 0.50; 5× faster |
 | `34_final_test.ipynb` | final model (train + validation) scored once on the test year; why test beats validation | M11 | test: 92.5% of fraud caught at 0.5% alerts, PR-AUC 0.78 (train-only model: 76.3%) |
+| `35_customer_card_data.ipynb` | customer and card inputs one group at a time; why swipe/chip hurts; all train rows vs samples | M12–M13 | no gain: inputs not added, sampled training kept (swipe/chip −1,224 fraud rows caught) |
 
 Trained models are saved to `data/models/` (not tracked in git). Final model: `final_xgb_avg3.joblib`, three
 XGBoost models trained on train + validation whose log-odds scores are averaged (`xgb_score` in

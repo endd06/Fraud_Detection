@@ -57,7 +57,7 @@ def figure(name, width):
 kpis = [("92.5%", "of test-year fraud caught<br/>at 0.5% alerts"),
         ("87%", "of flagged transactions are fraud<br/>at 0.1% alerts"),
         ("~75%", "expected for a type of fraud<br/>the model has not seen"),
-        ("47", "decisions logged with<br/>evidence and alternatives")]
+        ("52", "decisions logged with<br/>evidence and alternatives")]
 kpi_table = Table([[p(v, "kpi") for v, _ in kpis], [p(l, "kpil") for _, l in kpis]], colWidths=[W / 4] * 4)
 kpi_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), TINT), ("LINEAFTER", (0, 0), (-2, -1), 0.6, colors.white),
                                ("TOPPADDING", (0, 0), (-1, 0), 7), ("BOTTOMPADDING", (0, -1), (-1, -1), 7),
@@ -85,10 +85,12 @@ story = [
         "<b>Exploration:</b> objective checks per table, ERD, interactive world map of fraud hotspots, data-quality reports.",
         "<b>Cleaning (25 decisions):</b> types, channel (online / US / abroad), ISO country codes, error flags; sensitive "
         "fields dropped; no rows removed.",
-        "<b>Features (10 decisions):</b> built only from each card's earlier transactions, e.g. first visit to a "
+        "<b>Features (13 decisions):</b> built only from each card's earlier transactions, e.g. first visit to a "
         "merchant, 24-hour spend vs the card's usual, distance from home, unusual hour for the card.",
-        "<b>Modelling (11 decisions):</b> rule baseline → gradient-boosted trees → stability fixes (spread between "
-        "random training samples cut from 91 to about 6 fraud cases) → XGBoost on the GPU (5× faster) → one final test.",
+        "<b>Modelling (13 decisions):</b> rule baseline → gradient-boosted trees → stability fixes (spread between "
+        "random training samples cut from 91 to about 6 fraud cases) → XGBoost on the GPU (5× faster) → one final test. "
+        "Customer/card data and all 20M training rows were tested and added nothing; swipe-vs-chip even hurt, because "
+        "its link to fraud reversed after 2017.",
     ]),
     p("Results and the caveat", "h"),
     figs,
