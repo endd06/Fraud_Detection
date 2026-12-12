@@ -1,0 +1,6 @@
+# Demo app only (the full project needs ../requirements.txt)
+streamlit>=1.40
+xgboost>=3.0
+pandas>=2.2,<3
+numpy>=1.26
+altair>=5
