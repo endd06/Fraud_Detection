@@ -16,6 +16,7 @@ most suspicious transactions are flagged; also precision and PR-AUC. Decisions i
 | `37_model_comparison.ipynb` | logistic regression, random forest, MLP, LightGBM, XGBoost, Isolation Forest on the 12 walk-forward windows | M16–M17 | XGBoost best in all 12 (86.4% pooled); LightGBM 85.7%, MLP 83.2%, random forest 70.6%, logistic regression 68.2%, Isolation Forest 21.3% |
 | `38_explanations.ipynb` | SHAP explanations of the final model on the test year: importance, direction, three example transactions | M18 | shop type, distance from home, unusual hour, channel and first visit push most; contributions computed on the CPU (GPU values did not add up) |
 | `39_business_impact.ipynb` | test year in dollars, card blocking and review delay; total cost (reviews + lost fraud) by alert level, level chosen on validation | M19–M20 | 94.9% of fraud dollars caught, 98.5% stopped with blocking; at $5 per review 0.16% alerts cost $23k on test vs $46k at 0.5% |
+| `40_forecasting.ipynb` | one-month-ahead forecasts of transactions and fraud (144 months, rolling origin); daily review workload on the test year | M21–M22 | transactions: Holt-Winters 0.5% error; fraud: best is last month's value, 30% error; 7.5 alerts a day, 15 on a busy day |
 
 Trained models are saved to `data/models/` (not tracked in git). Final model: `final_xgb_avg3.joblib`, three
 XGBoost models trained on train + validation whose log-odds scores are averaged (`xgb_score` in
