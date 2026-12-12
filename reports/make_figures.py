@@ -231,3 +231,27 @@ ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=1, fontsize=9)
 ax.set_title("Choosing the alert level by cost halves the bill")
 subtitle(ax, "Test year (Nov 2018 – Oct 2019): reviews vs fraud lost; level chosen on the validation year")
 save(fig, "8_business_impact.png")
+
+# ---- 9. forecasting one month ahead (4_modelling/40_forecasting)
+ftx = pd.read_csv(ROOT / "4_modelling" / "outputs" / "forecast_transactions.csv", parse_dates=["month"])
+ffr = pd.read_csv(ROOT / "4_modelling" / "outputs" / "forecast_fraud.csv", parse_dates=["month"])
+fig, (a1, a2) = plt.subplots(2, 1, figsize=(8.5, 6.2), sharex=True, gridspec_kw={"hspace": 0.42})
+mape = (ftx["Holt-Winters"] - ftx["actual"]).abs().div(ftx["actual"]).mean() * 100
+a1.plot(ftx["month"], ftx["actual"] / 1e3, color=BLUE, linewidth=2, label="Actual")
+a1.plot(ftx["month"], ftx["Holt-Winters"] / 1e3, color=ORANGE, linewidth=1.5, linestyle=(0, (4, 2)), label="Forecast")
+a1.set_ylim(0, 5.5)
+a1.set_ylabel("thousand per day")
+a1.set_title("Transaction volume is easy to forecast; fraud is not", pad=34)
+a1.text(0, 1.04, f"Transactions per day: Holt-Winters forecast one month ahead, average error {mape:.1f}%",
+        transform=a1.transAxes, color=TEXT2, fontsize=9.5, va="bottom")
+mae = (ffr["Last month"] - ffr["actual"]).abs().mean()
+a2.plot(ffr["month"], ffr["actual"], color=BLUE, linewidth=2, label="Actual")
+a2.plot(ffr["month"], ffr["Last month"], color=ORANGE, linewidth=1.5, linestyle=(0, (4, 2)), label="Forecast (best method)")
+a2.set_ylabel("fraud per day")
+a2.set_title("")
+a2.text(0, 1.04, f"Fraud transactions per day: best forecast (last month's value) misses by {mae:.1f} per day, "
+        f"{100 * mae / ffr['actual'].mean():.0f}% of the average", transform=a2.transAxes, color=TEXT2, fontsize=9.5, va="bottom")
+for a in (a1, a2):
+    a.grid(axis="x", visible=False)
+a2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, fontsize=9)
+save(fig, "9_forecasting.png")

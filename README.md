@@ -3,7 +3,7 @@
 An end-to-end fraud-detection project on **24.4 million card transactions** (IBM synthetic data, 1991–2020): exploratory
 analysis, cleaning, behavioural feature engineering, and a gradient-boosted model trained on the GPU, evaluated
 once on a year of data it had never seen. Every step that changes the data or the model is recorded with its
-evidence in a [decision log](DECISIONS.md) (59 decisions).
+evidence in a [decision log](DECISIONS.md) (61 decisions).
 
 > **Result:** flagging the **0.5%** most suspicious transactions of the held-out test year catches **92.5% of all
 > fraud** (2,419 of 2,616 cases). At 0.1% alerts, **87%** of the flagged transactions are fraud.
@@ -142,6 +142,21 @@ declined and the card blocked; a reviewer clears false alarms at **$5 per alert*
 The chosen level depends on the review cost: 0.40% at $1 per review, 0.10% at $10, 0.063% at $25. For every review
 cost tried, the level chosen on the previous year costs 1.5–11% more than the best level in hindsight.
 
+### Forecasting: volume and review workload
+
+Can the team plan ahead? Each month from Nov 2007 to Oct 2019 was forecast one month ahead from earlier months only
+([`40_forecasting`](4_modelling/40_forecasting.ipynb)).
+
+![Transaction volume vs fraud forecasts](reports/figures/9_forecasting.png)
+
+- **Transaction volume is easy:** Holt-Winters misses by **0.5%** on average (worst month 4.5%).
+- **Fraud volume is not:** fraud comes in waves that start and stop without warning (39 of 144 months had none). The
+  best forecast is simply last month's value, which is wrong by 30% on average and always a month late at the turns.
+- **Workload:** at the cost-based alert level (0.16%), the test year averages **7.5 alerts a day**, but 15 on a
+  busy day (90th percentile) and 25 at most. Alerts on normal transactions are a steady 2 a day; the rest is fraud,
+  so the workload rises exactly when fraud does. Plan a steady base plus a buffer of about 2× the average, and
+  update it weekly. Fraud clusters on certain weekdays, but which weekdays changes every year.
+
 ## Limitations and next steps
 
 - **Synthetic data.** The patterns (for example the sharp 2017 switch) come from a generator. They show the method
@@ -173,7 +188,8 @@ flowchart LR
 ├── 3_features/          20_card_behaviour
 ├── 4_modelling/         30_baseline, 31_tuning, 32_feature_batch3, 33_xgboost_gpu, 34_final_test,
 │                        35_customer_card_data, 36_walk_forward,
-│                        37_model_comparison, 38_explanations, 39_business_impact
+│                        37_model_comparison, 38_explanations, 39_business_impact,
+│                        40_forecasting
 ├── reports/             data-quality PDFs, project summary, figures/ (+ the scripts that build them)
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 └── data/                raw CSVs and all generated data (not tracked in git)
@@ -200,7 +216,7 @@ Download the dataset (see below) into `data/`, then run in order:
 5. **Modelling:** `4_modelling/30_baseline` (about 2 min), `31_tuning` (about 18 min), `32_feature_batch3` (about
    18 min), `33_xgboost_gpu` (about 12 min), `34_final_test` (about 6 min), `35_customer_card_data` (about 18 min,
    about 14 GB of RAM), `36_walk_forward` (about 14 min),
-   `37_model_comparison` (about 16 min), `38_explanations` (about 2 min), `39_business_impact` (under 1 min).
+   `37_model_comparison` (about 16 min), `38_explanations` (about 2 min), `39_business_impact` (under 1 min), `40_forecasting` (under 1 min).
 6. **Figures and summary:** `python reports/make_figures.py`, then `python reports/build_summary.py`.
 
 ## Data
