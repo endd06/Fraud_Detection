@@ -10,6 +10,8 @@ mlruns/
 
 # All data stays out of git: raw CSVs (2.2 GB), cleaned/, samples/. Rebuild via 2_cleaning/ and tools/.
 data/
+# ...except the demo's small example files (243 rows)
+!demo/data/
 
 # Office lock files (e.g. while an .xlsx is open in Excel)
 ~$*
