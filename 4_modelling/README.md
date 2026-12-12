@@ -17,6 +17,7 @@ most suspicious transactions are flagged; also precision and PR-AUC. Decisions i
 | `38_explanations.ipynb` | SHAP explanations of the final model on the test year: importance, direction, three example transactions | M18 | shop type, distance from home, unusual hour, channel and first visit push most; contributions computed on the CPU (GPU values did not add up) |
 | `39_business_impact.ipynb` | test year in dollars, card blocking and review delay; total cost (reviews + lost fraud) by alert level, level chosen on validation | M19–M20 | 94.9% of fraud dollars caught, 98.5% stopped with blocking; at $5 per review 0.16% alerts cost $23k on test vs $46k at 0.5% |
 | `40_forecasting.ipynb` | one-month-ahead forecasts of transactions and fraud (144 months, rolling origin); daily review workload on the test year | M21–M22 | transactions: Holt-Winters 0.5% error; fraud: best is last month's value, 30% error; 7.5 alerts a day, 15 on a busy day |
+| `41_drift_monitoring.ipynb` | monthly drift checks 2008–2019 (inputs, fraud mix, model health); keep vs retrain once vs retrain monthly after the 2017 switch | M23–M24 | input drift never fires, fraud-mix PSI 18 in Nov 2017; monthly retraining 90.5% vs 75.3% |
 
 Trained models are saved to `data/models/` (not tracked in git). Final model: `final_xgb_avg3.joblib`, three
 XGBoost models trained on train + validation whose log-odds scores are averaged (`xgb_score` in
