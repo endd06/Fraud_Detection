@@ -15,6 +15,18 @@ evidence in a [decision log](DECISIONS.md) (63 decisions).
 
 ![Fraud caught vs share of transactions flagged, test year](reports/figures/2_test_curve.png)
 
+**Try it:** a [demo app](demo/) scores real test-year transactions with the final model and shows why each one was
+flagged; change any input and watch the score move. Runs without the dataset:
+
+```bash
+pip install -r demo/requirements.txt
+streamlit run demo/app.py
+```
+
+![Demo app](reports/figures/11_demo.png)
+
+What the model is for, how well it works and where it stops working: the one-page [model card](MODEL_CARD.md).
+
 ## The problem
 
 Only **0.12%** of transactions are fraud (29,757 of 24.4M). A model that answers "never fraud" is 99.88% accurate
@@ -203,6 +215,7 @@ flowchart LR
 ```
 ├── README.md            this page
 ├── DECISIONS.md         decision log: evidence → decision → why → alternatives → where implemented
+├── MODEL_CARD.md        intended use, performance, limitations and monitoring of the final model
 ├── fraudlib/            shared code: eda.py, cleaning.py, modelling.py
 ├── 1_eda/               00_overview … 04_user0_file  (+ outputs/ checklists)
 ├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise, 15_train_test_split
@@ -212,6 +225,7 @@ flowchart LR
 │                        37_model_comparison, 38_explanations, 39_business_impact,
 │                        40_forecasting, 41_drift_monitoring
 ├── reports/             data-quality PDFs, project summary, figures/ (+ the scripts that build them)
+├── demo/                Streamlit app: score and explain test-year transactions (model + 243 examples included)
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 └── data/                raw CSVs and all generated data (not tracked in git)
 ```
@@ -239,6 +253,7 @@ Download the dataset (see below) into `data/`, then run in order:
    about 14 GB of RAM), `36_walk_forward` (about 14 min),
    `37_model_comparison` (about 16 min), `38_explanations` (about 2 min), `39_business_impact` (under 1 min), `40_forecasting` (under 1 min), `41_drift_monitoring` (about 35 min).
 6. **Figures and summary:** `python reports/make_figures.py`, then `python reports/build_summary.py`.
+7. **Demo files** (only after retraining): `python demo/build_demo_data.py` rewrites `demo/model/` and `demo/data/`.
 
 ## Data
 
