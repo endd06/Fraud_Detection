@@ -255,3 +255,22 @@ for a in (a1, a2):
     a.grid(axis="x", visible=False)
 a2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, fontsize=9)
 save(fig, "9_forecasting.png")
+
+# ---- 10. drift: keep the 2017 model vs retrain (4_modelling/41_drift_monitoring)
+rt = pd.read_csv(ROOT / "4_modelling" / "outputs" / "drift_retrain.csv", parse_dates=["month"])
+fig, ax = plt.subplots(figsize=(8.5, 4.6))
+for col, color, lw, label in [("Keep", ORANGE, 2, "Keep the model trained to Oct 2017"),
+                              ("Retrain once when warned", AQUA, 2, "Retrain once, Jan 2018"),
+                              ("Retrain monthly", BLUE, 2.5, "Retrain every month on the labels available")]:
+    pct = 100 * rt[col] / rt["fraud"]
+    pooled = 100 * rt[col].sum() / rt["fraud"].sum()
+    ax.plot(rt["month"], pct, color=color, linewidth=lw, marker="o", markersize=4.5, label=f"{label} ({pooled:.1f}% pooled)")
+ax.set_ylim(50, 100)
+ax.set_ylabel("% of the month's fraud caught at 0.5% alerts")
+import matplotlib.dates as mdates
+ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
+ax.grid(axis="x", visible=False)
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=1, fontsize=9)
+ax.set_title("Monthly retraining recovers from the 2017 fraud switch")
+subtitle(ax, "Fraud-mix check fires in Nov 2017 (PSI 18); checks on the inputs alone never fire (max PSI 0.008)")
+save(fig, "10_drift_retraining.png")

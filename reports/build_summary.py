@@ -57,7 +57,7 @@ def figure(name, width):
 kpis = [("92.5%", "of test-year fraud caught<br/>at 0.5% alerts"),
         ("87%", "of flagged transactions are fraud<br/>at 0.1% alerts"),
         ("92%", "median over 12 walk-forward<br/>test years (lowest 72%)"),
-        ("61", "decisions logged with<br/>evidence and alternatives")]
+        ("63", "decisions logged with<br/>evidence and alternatives")]
 kpi_table = Table([[p(v, "kpi") for v, _ in kpis], [p(l, "kpil") for _, l in kpis]], colWidths=[W / 4] * 4)
 kpi_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), TINT), ("LINEAFTER", (0, 0), (-2, -1), 0.6, colors.white),
                                ("TOPPADDING", (0, 0), (-1, 0), 7), ("BOTTOMPADDING", (0, -1), (-1, -1), 7),
@@ -88,7 +88,7 @@ story = [
         "fields dropped; no rows removed.",
         "<b>Features (13 decisions):</b> built only from each card's earlier transactions, e.g. first visit to a "
         "merchant, 24-hour spend vs the card's usual, distance from home, unusual hour for the card.",
-        "<b>Modelling (22 decisions):</b> rule baseline → gradient-boosted trees → stability fixes (spread between "
+        "<b>Modelling (24 decisions):</b> rule baseline → gradient-boosted trees → stability fixes (spread between "
         "random training samples cut from 91 to about 6 fraud cases) → XGBoost on the GPU (5× faster) → one final test. "
         "Customer/card data and all 20M rows added nothing (swipe-vs-chip even hurt: its link to fraud reversed "
         "after 2017). Over 12 walk-forward years XGBoost beats LightGBM, a neural network, random forest, logistic "

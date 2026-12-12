@@ -3,7 +3,7 @@
 An end-to-end fraud-detection project on **24.4 million card transactions** (IBM synthetic data, 1991–2020): exploratory
 analysis, cleaning, behavioural feature engineering, and a gradient-boosted model trained on the GPU, evaluated
 once on a year of data it had never seen. Every step that changes the data or the model is recorded with its
-evidence in a [decision log](DECISIONS.md) (61 decisions).
+evidence in a [decision log](DECISIONS.md) (63 decisions).
 
 > **Result:** flagging the **0.5%** most suspicious transactions of the held-out test year catches **92.5% of all
 > fraud** (2,419 of 2,616 cases). At 0.1% alerts, **87%** of the flagged transactions are fraud.
@@ -11,6 +11,7 @@ evidence in a [decision log](DECISIONS.md) (61 decisions).
 > 72–76% in the years when fraud changes (see [the caveat](#the-caveat-fraud-changes-over-time)).
 > In money: with cards blocked at the first caught fraud, **98.5% of fraud dollars** are stopped, and choosing the
 > alert level by cost halves the yearly bill (reviews plus lost fraud) compared with a fixed 0.5%.
+> Retraining every month keeps it there when fraud changes (90.5% vs 75.3% for a model left unchanged).
 
 ![Fraud caught vs share of transactions flagged, test year](reports/figures/2_test_curve.png)
 
@@ -157,12 +158,32 @@ Can the team plan ahead? Each month from Nov 2007 to Oct 2019 was forecast one m
   so the workload rises exactly when fraud does. Plan a steady base plus a buffer of about 2× the average, and
   update it weekly. Fraud clusters on certain weekdays, but which weekdays changes every year.
 
+### Drift monitoring: would we have seen 2017 coming?
+
+A model deployed in Nov 2017 would have met a new kind of fraud on day one. Three monthly checks were tested on
+2008–2019 ([`41_drift_monitoring`](4_modelling/41_drift_monitoring.ipynb)), with fraud labels assumed to arrive
+one month late (chargebacks):
+
+- **Input drift on all transactions never fired** (largest PSI 0.008 in 142 months, even in Nov 2017). Fraud is
+  0.1% of transactions, so a change in fraud does not move the overall data.
+- **Fraud-mix drift fired immediately:** the channel mix of Nov 2017's fraud vs the previous year scores a PSI of
+  **18** (alarm level 1.0). The same check also flags the 2009 change behind the weakest walk-forward year.
+- **Before labels arrive**, the share of alerts abroad rose from about 11% to 28% within two months: an early hint.
+
+Acting on it matters more than detecting it:
+
+![Keep vs retrain after the 2017 switch](reports/figures/10_drift_retraining.png)
+
+Retraining once on the first month of new fraud barely helps (77.1% vs 75.3% caught). **Retraining every month** on
+all labels available climbs back above 90% within 9 months: **90.5%** over Jan 2018 – Oct 2019, and 94.3% in the
+second year. A retrain takes about 75 seconds on the GPU.
+
 ## Limitations and next steps
 
 - **Synthetic data.** The patterns (for example the sharp 2017 switch) come from a generator. They show the method
   working, not real-world fraud rates.
-- **Drift.** A check that warns when the mix of fraud types shifts, plus regular retraining, would be the first
-  addition for real use.
+- **Labels.** Monitoring and monthly retraining assume fraud labels arrive within a month; slower or incomplete
+  labels (unreported fraud) would weaken both.
 - **Costs.** The dollar figures leave out the customer's inconvenience from a blocked card or a false alarm, and
   chargeback fees. Total fraud is small ($222,129 in the test year) because the data covers only 2,000 customers.
 
@@ -189,7 +210,7 @@ flowchart LR
 ├── 4_modelling/         30_baseline, 31_tuning, 32_feature_batch3, 33_xgboost_gpu, 34_final_test,
 │                        35_customer_card_data, 36_walk_forward,
 │                        37_model_comparison, 38_explanations, 39_business_impact,
-│                        40_forecasting
+│                        40_forecasting, 41_drift_monitoring
 ├── reports/             data-quality PDFs, project summary, figures/ (+ the scripts that build them)
 ├── tools/               make_excel_extract.py (Excel-sized views of the transactions)
 └── data/                raw CSVs and all generated data (not tracked in git)
@@ -216,7 +237,7 @@ Download the dataset (see below) into `data/`, then run in order:
 5. **Modelling:** `4_modelling/30_baseline` (about 2 min), `31_tuning` (about 18 min), `32_feature_batch3` (about
    18 min), `33_xgboost_gpu` (about 12 min), `34_final_test` (about 6 min), `35_customer_card_data` (about 18 min,
    about 14 GB of RAM), `36_walk_forward` (about 14 min),
-   `37_model_comparison` (about 16 min), `38_explanations` (about 2 min), `39_business_impact` (under 1 min), `40_forecasting` (under 1 min).
+   `37_model_comparison` (about 16 min), `38_explanations` (about 2 min), `39_business_impact` (under 1 min), `40_forecasting` (under 1 min), `41_drift_monitoring` (about 35 min).
 6. **Figures and summary:** `python reports/make_figures.py`, then `python reports/build_summary.py`.
 
 ## Data
