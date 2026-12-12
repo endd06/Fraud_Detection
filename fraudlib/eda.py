@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import time
+import warnings
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -27,7 +28,8 @@ pa.set_memory_pool(pa.system_memory_pool())  # returns freed Arrow memory to the
 ROOT = Path(__file__).resolve().parents[1]          # project root (folder containing fraudlib/)
 DATA = ROOT / "data"
 OUTPUTS = ROOT / "1_eda" / "outputs"                # EDA checklists (read by 00_overview and reports/)
-assert DATA.is_dir(), f"data/ folder not found at {DATA}"
+if not DATA.is_dir():  # importable without the dataset (tests, CI); notebooks fail on the first missing file
+    warnings.warn(f"data/ folder not found at {DATA}: download the dataset (see README) to run the notebooks")
 RNG_SEED = 42
 
 TX_FILE = DATA / "credit_card_transactions-ibm_v2.csv"
