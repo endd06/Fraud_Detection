@@ -1,5 +1,7 @@
 # Credit-card fraud detection
 
+[![tests](https://github.com/endd06/Fraud_Detection/actions/workflows/tests.yml/badge.svg)](https://github.com/endd06/Fraud_Detection/actions/workflows/tests.yml)
+
 An end-to-end fraud-detection project on **24.4 million card transactions** (IBM synthetic data, 1991–2020): exploratory
 analysis, cleaning, behavioural feature engineering, and a gradient-boosted model trained on the GPU, evaluated
 once on a year of data it had never seen. Every step that changes the data or the model is recorded with its
@@ -216,7 +218,8 @@ flowchart LR
 ├── README.md            this page
 ├── DECISIONS.md         decision log: evidence → decision → why → alternatives → where implemented
 ├── MODEL_CARD.md        intended use, performance, limitations and monitoring of the final model
-├── fraudlib/            shared code: eda.py, cleaning.py, modelling.py
+├── fraudlib/            shared code: eda.py, cleaning.py, features.py, modelling.py, compare.py
+├── tests/               pytest suite, run by GitHub Actions on every push (.github/workflows/tests.yml)
 ├── 1_eda/               00_overview … 04_user0_file  (+ outputs/ checklists)
 ├── 2_cleaning/          10_clean_transactions … 14_link_and_finalise, 15_train_test_split
 ├── 3_features/          20_card_behaviour
@@ -231,6 +234,21 @@ flowchart LR
 ```
 
 All notebooks are saved with their outputs, so the results can be read on GitHub without running anything.
+
+## Tests
+
+`pip install pytest`, then `pytest`: 23 tests in a few seconds, no dataset needed. GitHub Actions runs them on every push.
+
+- **No leakage:** each behaviour feature is checked against a slow, literal re-implementation of its definition on
+  synthetic card timelines, and removing or rewriting *later* transactions must leave every earlier feature value
+  unchanged. Planting a bug that looks at the future, or counts the transaction itself, makes these tests fail.
+- **Modelling code:** the main measure, training samples (all fraud, the right share of normal rows, reproducible),
+  XGBoost fitting and score averaging.
+- **Demo:** the shipped model reproduces the project's scores, every explanation adds up to its score, and the app
+  runs through every group without errors.
+
+The feature code lives in `fraudlib/features.py`; moving it there from the notebook left all 29 columns of the
+feature file identical.
 
 ## How to run
 
